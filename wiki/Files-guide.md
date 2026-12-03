@@ -1,4 +1,4 @@
-# Files guide (OSF project storage)
+# Files guide (OSF supplement)
 
 | Folder | What is inside |
 |---|---|
@@ -11,7 +11,7 @@
 | `07_raw_model_replies/` | Every raw model reply from the pilots, one JSON per line, keyed by request SHA-256. Lets anyone re-score without new API calls |
 | `SHA256SUMS.txt` | SHA-256 of every file above |
 
-**Pilot and re-pilot data are development data.** They used a separate seed and are never part of the confirmatory analysis. Confirmatory data will be added in a new folder after the full run.
+**Pilot and re-pilot data are development data.** They used a separate seed and are never part of the confirmatory analysis. Confirmatory data will be deposited separately, with its own DOI, after the full run.
 
 ## Checking the files
 Download everything, then in that folder run:
