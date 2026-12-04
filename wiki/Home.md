@@ -13,6 +13,7 @@
 | | |
 |---|---|
 | Preregistration (frozen, public) | https://osf.io/6h89j/ · DOI [10.17605/OSF.IO/6H89J](https://doi.org/10.17605/OSF.IO/6H89J) |
+| All project files, unzipped | https://osf.io/8yvuz/ · DOI [10.17605/OSF.IO/8YVUZ](https://doi.org/10.17605/OSF.IO/8YVUZ) |
 | Code | https://github.com/keyur140/logic-x-ai |
 | Package | `logic-x-ai-study-v0.2.1.zip` (SHA-256 `564e3709ced781773ddbf61bda889f2213f299f24ee03ad4d562e5e69d627706`) |
 | Status | Plan frozen and registered 27 Nov 2026. Pilot and re-pilot done (development items only). Full run next. |
