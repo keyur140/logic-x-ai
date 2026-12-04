@@ -1,6 +1,6 @@
 # Logic × AI: who gains most from AI?
 
-**Author:** KEYUR SHAILESHKUMAR PATEL · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X)
+**Author:** KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent) · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X)
 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK · 2) Independent researcher
 *Conducted independently; not an official Brunel University London project.*
 
@@ -16,7 +16,8 @@
 | All project files, unzipped | https://osf.io/8yvuz/ · DOI [10.17605/OSF.IO/8YVUZ](https://doi.org/10.17605/OSF.IO/8YVUZ) |
 | Code | https://github.com/keyur140/logic-x-ai |
 | Package | `logic-x-ai-study-v0.2.1.zip` (SHA-256 `564e3709ced781773ddbf61bda889f2213f299f24ee03ad4d562e5e69d627706`) |
-| Status | Plan frozen and registered 27 Nov 2026. Pilot and re-pilot done (development items only). Full run next. |
+| Status | Plan frozen and registered 27 Nov 2026 (v0.2.1, MIT). v0.3.0 (4 Dec): licence changed to AGPL-3.0 + optional commercial licence, no method change (deviation D17). Full run next. |
+| Licence | Code AGPL-3.0-only or commercial licence; documents, data and reports CC BY 4.0 |
 
 ## Pages
 - [Study design](Study-design)

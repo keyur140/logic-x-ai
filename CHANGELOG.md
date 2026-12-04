@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 (2026-12-04)
+
+Licence and publisher update only (deviation D17). **No change to methods**, prompts, items, settings or analysis.
+
+- **Licence:** code now GNU AGPL-3.0-only (`LICENSE`), with an optional paid commercial licence (`COMMERCIAL.md`).
+  Documents, items, data and reports CC BY 4.0 (`COPYRIGHT.md`). Versions up to 0.2.1, including the registered
+  package, stay MIT.
+- **KP26 Research Lab** (the author's personal research name; not a registered company) added to every file header,
+  README, CITATION.cff, run manifests (`publisher`, `lab_contact`, `license_code`, `license_docs_and_data`,
+  `registered_package`) and run reports. Lab contact: kp26.research.lab@gmail.com.
+- **Proof tool:** `scripts/compare_logic.py` shows that, apart from headers, only licence, publisher and version lines differ from v0.2.1.
+- **New test** `tests/test_v030.py`: every code file carries the full header, and no email except the lab address appears anywhere.
+- Re-frozen; the registered freeze is kept as `freeze/FREEZE_v0.2.1_registered.json`.
+
 ## 0.2.1 (2026-11-25)
 
 Built from the real Groq pilot (2026-11-07 to 11-21) and the author's decisions 15 to 21. See DEVIATIONS D6 to D12.

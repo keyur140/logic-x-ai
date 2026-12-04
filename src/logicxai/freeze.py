@@ -1,3 +1,11 @@
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
+# ORCID: https://orcid.org/0009-0008-5261-043X
+# Affiliations: 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK;
+#               2) Independent researcher
+# Note: Conducted independently; not an official Brunel University London project.
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs, data and reports: CC BY 4.0.
+
 """Freeze, lock and package.
 
   freeze   writes freeze/FREEZE.json: SHA-256 of every study file (code, config,
@@ -20,7 +28,7 @@ from .provenance import canonical_json, sha256_file, sha256_text, utc_now
 
 ROOT_FILES = ("README.md", "LICENSE", "CITATION.cff", "requirements.txt", "pyproject.toml",
               "run.sh", "run.bat", ".env.example", ".gitignore", "CHANGELOG.md", "ISSUES.md",
-              "DEVIATIONS.md", "DEVIATIONS_PILOT.md")
+              "DEVIATIONS.md", "DEVIATIONS_PILOT.md", "COMMERCIAL.md", "COPYRIGHT.md")
 DIRS = ("src", "configs", "tests", "scripts", "preregistration", "docs", "exploratory_synthetic")
 SKIP_PARTS = {"__pycache__", ".pytest_cache", "freeze"}
 SKIP_SUFFIX = (".pyc",)
@@ -56,11 +64,11 @@ def registered_item_hashes(cfg: dict[str, Any]) -> dict[str, str]:
 
 
 def write_freeze(cfg: dict[str, Any], root: Path | None = None) -> Path:
-    from . import AUTHOR, __version__
+    from . import AUTHOR, PUBLISHER, __version__
     root = root or project_root()
     files = {p.relative_to(root).as_posix(): sha256_file(p) for p in study_files(root)}
     body = {
-        "study": cfg["study"]["title"], "version": __version__, "author": AUTHOR,
+        "study": cfg["study"]["title"], "version": __version__, "author": AUTHOR, **PUBLISHER,
         "frozen_utc": utc_now(), "registered_seed": cfg["study"]["seed"],
         "dev_seed": cfg["study"]["dev_seed"],
         "files": files, "registered_items": registered_item_hashes(cfg),

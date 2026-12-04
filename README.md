@@ -1,12 +1,20 @@
 # Logic × AI: who gains most from AI?
 
+**A KP26 Research Lab project** · Version 0.3.0
+
 **A preregistered computational study: does logical reasoning predict who gains most from an AI assistant?**
 
-**Author:** KEYUR SHAILESHKUMAR PATEL · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X)
+**Author:** KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent) · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X)
 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK
 2) Independent researcher
 
 *Conducted independently; not an official Brunel University London project.*
+*KP26 Research Lab is the author's personal research name. It is not a registered company.*
+**Lab contact:** kp26.research.lab@gmail.com
+
+**Preregistration:** [10.17605/OSF.IO/6H89J](https://doi.org/10.17605/OSF.IO/6H89J) · **All project files, unzipped:** [10.17605/OSF.IO/8YVUZ](https://doi.org/10.17605/OSF.IO/8YVUZ) · **Wiki:** [`wiki/`](wiki/Home.md)
+
+**Licence:** code AGPL-3.0-only, or a paid commercial licence ([`COMMERCIAL.md`](COMMERCIAL.md)); documents, items, data and reports CC BY 4.0 ([`COPYRIGHT.md`](COPYRIGHT.md)). Versions up to 0.2.1, including the registered package, stay MIT.
 
 ---
 
@@ -22,6 +30,10 @@
 - **Analysis:** solver-level **AI gain** (score with the AI minus score alone, same items), regressed on logic with knowledge (MMLU), model size and "thinking model" as controls. Clustered by model, with wild cluster bootstrap p-values and Holm correction across H1 and H4 (H2 is a registered secondary, reported unadjusted, because the pilot showed it has too little power). Full plan: [`preregistration/PREREGISTRATION.md`](preregistration/PREREGISTRATION.md).
 - **Open science:** fixed seeds, temperature 0, every request and response hashed and cached, a run manifest, and `SHA256SUMS.txt` for every run.
 - **Cost: USD 0.** Models up to about 14B run on your own computer with Ollama; larger ones use free API tiers (Groq, Google AI Studio, Mistral). Free tiers limit each key per day, so the run **pauses by itself and continues the next day** from the saved answers. `python -m logicxai plan` estimates the days.
+
+## What is new in v0.3.0 (licence only)
+
+v0.3.0 changes the code licence from MIT to AGPL-3.0-only (with an optional commercial licence) and adds the KP26 Research Lab name. **Nothing about the method changes:** prompts, items, seeds, models, settings, gates and analysis are identical to the registered v0.2.1. The study was re-frozen because file headers changed; deviation D17 in [`DEVIATIONS.md`](DEVIATIONS.md) gives both freeze hashes, and `python scripts/compare_logic.py <v0.2.1 folder> .` lists every line that differs once comment headers are set aside: only licence, publisher and version lines.
 
 ## What is new in v0.2.1 (after the real pilot)
 
@@ -160,7 +172,7 @@ The research idea, research questions and every main design decision are the aut
 
 If you use this study, its code or its data, please cite:
 
-> PATEL, KEYUR SHAILESHKUMAR (2026). *Who gains most from AI? Logical reasoning as an amplifier of LLM-assisted performance (Logic × AI)* (Version 0.2.1) [Computer software and preregistered study]. ORCID: https://orcid.org/0009-0008-5261-043X. Conducted independently; not an official Brunel University London project.
+> PATEL, KEYUR SHAILESHKUMAR (2026). *Who gains most from AI? Logical reasoning as an amplifier of LLM-assisted performance (Logic × AI)* (Version 0.3.0) [Computer software and preregistered study]. KP26 Research Lab. https://github.com/keyur140/logic-x-ai. Preregistration: https://doi.org/10.17605/OSF.IO/6H89J. ORCID: https://orcid.org/0009-0008-5261-043X. Conducted independently; not an official Brunel University London project.
 
 BibTeX:
 
@@ -169,13 +181,19 @@ BibTeX:
   author  = {PATEL, KEYUR SHAILESHKUMAR},
   title   = {Who gains most from AI? Logical reasoning as an amplifier of LLM-assisted performance (Logic x AI)},
   year    = {2026},
-  version = {0.2.1},
+  version = {0.3.0},
+  publisher = {KP26 Research Lab},
   note    = {ORCID: 0009-0008-5261-043X. Conducted independently; not an official Brunel University London project.}
 }
 ```
 
-Machine-readable citation: [`CITATION.cff`](CITATION.cff). After you register on OSF and post the preprint, add the OSF DOI here.
+Cite the preregistration as: PATEL, K. S. (2026). *Who gains most from AI? Logical reasoning as an amplifier of LLM-assisted performance: a preregistered computational study with open-weight language models* [Preregistration]. OSF. https://doi.org/10.17605/OSF.IO/6H89J
+
+Machine-readable citation: [`CITATION.cff`](CITATION.cff).
 
 ## Licence
 
-Code: MIT ([`LICENSE`](LICENSE)). Generated items, run outputs, reports and the preregistration: CC BY 4.0. Public benchmark items (FOLIO, LogiQA, GSM8K, MMLU) keep their own licences.
+- **Code, version 0.3.0 and later:** GNU AGPL-3.0-only ([`LICENSE`](LICENSE)). Free for research, teaching, replication and open-source use. If you run a changed version as an online service, you must share your changed source code with its users.
+- **Paid option:** a commercial licence for closed products or paid services, from the author ([`COMMERCIAL.md`](COMMERCIAL.md)).
+- **Documents, items, run outputs, reports and the preregistration:** CC BY 4.0 ([`COPYRIGHT.md`](COPYRIGHT.md)). Public benchmark items (FOLIO, LogiQA, GSM8K, MMLU) keep their own licences.
+- **Earlier versions stay MIT forever**, including the registered package `logic-x-ai-study-v0.2.1.zip` (SHA-256 `564e3709ced781773ddbf61bda889f2213f299f24ee03ad4d562e5e69d627706`).

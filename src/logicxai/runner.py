@@ -1,10 +1,10 @@
-# Logic x AI study (logicxai)
-# Author: KEYUR SHAILESHKUMAR PATEL
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
 # ORCID: https://orcid.org/0009-0008-5261-043X
 # Affiliations: 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK;
 #               2) Independent researcher
 # Note: Conducted independently; not an official Brunel University London project.
-# License: MIT (see LICENSE)
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs, data and reports: CC BY 4.0.
 
 """Run the whole study: items -> assistant replies -> solver trials -> scores ->
 analysis -> reports, with a manifest and SHA-256 checksums for everything."""
@@ -22,7 +22,7 @@ from typing import Any
 
 import yaml
 
-from . import AUTHOR, __version__
+from . import AUTHOR, PUBLISHER, __version__
 from . import prompts as P
 from .assistant import assistant_reply, planted_set
 from .items import GENERATORS
@@ -144,7 +144,7 @@ def run_study(config_path: str | Path, profile: str, out_root: str | Path = "run
     manifest: dict[str, Any] = {
         "run_id": run_id, "profile": profile, "synthetic": is_mock,
         "world": prof.get("world") if is_mock else None, "package_version": __version__,
-        "author": AUTHOR, "started_utc": utc_now(), "route": route if not is_mock else "mock",
+        "author": AUTHOR, **PUBLISHER, "started_utc": utc_now(), "route": route if not is_mock else "mock",
         "config_sha256": sha256_file(config_path), "prompts_sha256": sha256_file(prompts_src),
         "seed": seed, "item_set": item_set, "freeze": fz, "environment": environment_snapshot(),
         "library_deviations": _library_deviations(), "stages": {}, "gates": {},
