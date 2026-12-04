@@ -1,11 +1,11 @@
 @echo off
-REM Logic x AI study (logicxai)
-REM Author: KEYUR SHAILESHKUMAR PATEL
+REM Logic x AI study (logicxai) - KP26 Research Lab
+REM Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
 REM ORCID: https://orcid.org/0009-0008-5261-043X
 REM Affiliations: 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK;
 REM               2) Independent researcher
 REM Note: Conducted independently; not an official Brunel University London project.
-REM License: MIT (see LICENSE)
+REM License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs, data and reports: CC BY 4.0.
 REM One-command run for Windows.  run.bat  (pilot)   or   run.bat full
 cd /d %~dp0
 set PROFILE=%1

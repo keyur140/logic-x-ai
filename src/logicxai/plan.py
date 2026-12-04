@@ -1,10 +1,10 @@
-# Logic x AI study (logicxai)
-# Author: KEYUR SHAILESHKUMAR PATEL
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
 # ORCID: https://orcid.org/0009-0008-5261-043X
 # Affiliations: 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK;
 #               2) Independent researcher
 # Note: Conducted independently; not an official Brunel University London project.
-# License: MIT (see LICENSE)
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs, data and reports: CC BY 4.0.
 
 """`python -m logicxai plan`: how many calls, tokens and days a profile needs under the
 free daily limits (decision 18, v0.2.1). An ESTIMATE for planning only: it changes no

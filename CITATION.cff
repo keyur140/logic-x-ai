@@ -2,14 +2,19 @@ cff-version: 1.2.0
 message: "If you use this study, its code or its data, please cite it as below."
 title: "Who gains most from AI? Logical reasoning as an amplifier of LLM-assisted performance (Logic x AI)"
 type: software
-version: 0.2.1
-date-released: "2026-11-25"
-license: MIT
+version: 0.3.0
+date-released: "2026-12-04"
+license: AGPL-3.0-only
+repository-code: "https://github.com/keyur140/logic-x-ai"
+doi: "10.17605/OSF.IO/6H89J"
 authors:
   - given-names: "KEYUR SHAILESHKUMAR"
     family-names: "PATEL"
     orcid: "https://orcid.org/0009-0008-5261-043X"
-    affiliation: "MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK; Independent researcher"
+    affiliation: "MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK; Independent researcher; KP26 Research Lab (independent)"
+contact:
+  - name: "KP26 Research Lab"
+    email: "kp26.research.lab@gmail.com"
 abstract: >-
   A preregistered computational study testing whether logical reasoning
   predicts who gains most from an AI assistant. 28 open-weight language
@@ -22,3 +27,18 @@ keywords:
   - large language models
   - preregistration
   - open science
+  - open-weight models
+  - AI assistance
+preferred-citation:
+  type: generic
+  title: "Who gains most from AI? Logical reasoning as an amplifier of LLM-assisted performance: a preregistered computational study with open-weight language models"
+  authors:
+    - given-names: "KEYUR SHAILESHKUMAR"
+      family-names: "PATEL"
+      orcid: "https://orcid.org/0009-0008-5261-043X"
+  year: 2026
+  publisher:
+    name: "OSF"
+  doi: "10.17605/OSF.IO/6H89J"
+  url: "https://osf.io/6h89j/"
+  notes: "Conducted independently; not an official Brunel University London project. KP26 Research Lab is the author's personal research name (independent; not a registered company). Code licence: AGPL-3.0-only, or a commercial licence from the author (see COMMERCIAL.md). Versions 0.1.0 to 0.2.1, including the registered package, remain under the MIT License. Use of AI assistance: code and documentation were drafted with help from an AI assistant (Claude, by Anthropic) under the author's direction; the research idea, questions and every main design decision are the author's own, and the author reviewed and approved all content. The AI assistant is not an author."

@@ -1,10 +1,10 @@
-# Logic x AI study (logicxai)
-# Author: KEYUR SHAILESHKUMAR PATEL
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
 # ORCID: https://orcid.org/0009-0008-5261-043X
 # Affiliations: 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK;
 #               2) Independent researcher
 # Note: Conducted independently; not an official Brunel University London project.
-# License: MIT (see LICENSE)
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs, data and reports: CC BY 4.0.
 
 """Write the human-readable reports for a run: report.html, report.pdf,
 data_card.md. All numbers come straight from analysis/results.json."""
@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from . import AUTHOR
+from . import AUTHOR, PUBLISHER
 
 
 def _f(x: Any, nd: int = 3) -> str:
@@ -59,13 +59,14 @@ def _rows(results: dict[str, Any]) -> list[list[str]]:
 def author_lines() -> list[str]:
     if not AUTHOR:
         return ["Author: (not set)"]
-    lines = [AUTHOR["name"]]
+    lines = ["KP26 Research Lab", f"{AUTHOR['name']}, KP26 Research Lab (independent)"]
     if AUTHOR.get("orcid"):
         lines.append(f"ORCID: {AUTHOR['orcid']}")
     for i, a in enumerate(AUTHOR.get("affiliations", []), 1):
         lines.append(f"{i}) {a}")
     if AUTHOR.get("note"):
         lines.append(AUTHOR["note"])
+    lines.append(PUBLISHER["lab_note"])
     return lines
 
 
@@ -187,7 +188,7 @@ def _data_card(path: Path, m: dict[str, Any], r: dict[str, Any]) -> None:
              "## Participants", "No humans. Solvers are open-weight language models; see `manifest.json`.", "",
              "## Item counts", *[f"- {k}: {v}" for k, v in counts.items()], "",
              "## Benchmarks used", "```", json.dumps(m.get("stages", {}).get("items", {}).get("benchmarks", {}), indent=2), "```",
-             "", "## Licence", "Code: MIT. Generated data and reports: CC BY 4.0. Benchmark items keep their own licences.",
+             "", "## Licence", "Code: AGPL-3.0-only or commercial licence (COMMERCIAL.md); versions up to 0.2.1 MIT. Generated data and reports: CC BY 4.0. Benchmark items keep their own licences. KP26 Research Lab, kp26.research.lab@gmail.com.",
              ""]
     if m["profile"].startswith("mock"):
         lines.insert(2, "> TEST RUN with simulated models. Not study data.\n")
