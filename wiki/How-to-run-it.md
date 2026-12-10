@@ -1,10 +1,12 @@
 # How to run it
 
+The complete, always-current guide (exact model IDs, dataset revisions, seeds and hashes) is [`REPRODUCE.md`](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md).
+
 You need Python 3.11+ and, for the small local models, [Ollama](https://ollama.com/download). Everything uses free tiers: cost USD 0.
 
 ```bash
-# 1. Download logic-x-ai-study-v0.2.1.zip, check it, unzip
-sha256sum logic-x-ai-study-v0.2.1.zip      # must be 564e3709ced781773ddbf61bda889f2213f299f24ee03ad4d562e5e69d627706
+# 1. Download the latest release zip, check it, unzip
+sha256sum logic-x-ai-study-v0.2.1.zip      # must match the SHA-256 in the release notes
 cp .env.example .env                        # paste your free keys (Groq, Google AI Studio, Mistral)
 
 # 2. Optional: download the local open models (about 100 GB)

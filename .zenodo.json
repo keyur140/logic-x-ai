@@ -1,35 +1,22 @@
 {
-  "title": "Who gains most from AI? Logical reasoning as an amplifier of LLM-assisted performance (Logic x AI)",
+  "title": "Logic × AI (logicxai): code and study package for 'Who gains most from AI? Logical reasoning as an amplifier of LLM-assisted performance'",
   "upload_type": "software",
-  "description": "A preregistered computational study testing whether logical reasoning predicts who gains most from an AI assistant. 28 open-weight language models in 3 reasoning modes act as solvers; an assistant AI helps them, with planted errors on half of the hard items. Licence: code AGPL-3.0-only, or a commercial licence from KP26 Research Lab (see COMMERCIAL.md); earlier releases published under the MIT License remain MIT. Documents and data outputs: CC BY 4.0. A KP26 Research Lab project. KP26 Research Lab is the author's personal research name (independent; not a registered company). Conducted independently; not an official Brunel University London project. Use of AI assistance: an AI assistant (Claude, by Anthropic) helped write and test the code and draft documents under the author's direction; the research ideas, design and every key decision are the author's, who takes full responsibility for the work.",
+  "description": "<p>Code and study package of a preregistered, fully computational study (no human participants): 28 open-weight language models (80 solver units over 3 reasoning modes) solve logic, easy arithmetic and hard deduction items alone and with an AI assistant that makes a planted error on exactly half of the hard items. It tests whether stronger logical reasoning amplifies the benefit of AI help where AI output is hard to verify (H1), and whether this runs through catching the AI's errors (H4). Exact answer keys from a logic engine, fixed seeds, SHA-256 freeze and per-run manifests. See REPRODUCE.md for exact commands, models, dataset revisions and hashes.</p><p>Preregistration: <a href=\"https://doi.org/10.17605/OSF.IO/6H89J\">10.17605/OSF.IO/6H89J</a>. All project files: <a href=\"https://doi.org/10.17605/OSF.IO/8YVUZ\">10.17605/OSF.IO/8YVUZ</a>.</p><p>A KP26 Research Lab project. KP26 Research Lab is the author's personal research name; it is not a registered company. Conducted independently; not an official Brunel University London project.</p><p>Licence: code AGPL-3.0-only, or a commercial licence from the author (COMMERCIAL.md). Documents, data and reports: CC BY 4.0. Versions up to 0.2.1, including the registered package, remain MIT.</p><p>Use of AI assistance: code and documentation were drafted with help from an AI assistant (Claude, by Anthropic) under the author's direction; the research idea, questions and every main design decision are the author's own, and the author reviewed and approved all content. The AI assistant is not an author.</p>",
   "creators": [
     {
       "name": "PATEL, KEYUR SHAILESHKUMAR",
       "orcid": "0009-0008-5261-043X",
-      "affiliation": "KP26 Research Lab (independent); MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK"
+      "affiliation": "MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK; Independent researcher; KP26 Research Lab (independent)"
     }
   ],
-  "license": "AGPL-3.0-only",
-  "keywords": [
-    "human-AI collaboration",
-    "logical reasoning",
-    "large language models",
-    "preregistration",
-    "open science",
-    "open-weight models",
-    "AI assistance"
-  ],
+  "license": "agpl-3.0-only",
+  "access_right": "open",
+  "keywords": ["logical reasoning", "large language models", "AI assistance", "human-AI collaboration", "open-weight models", "preregistration", "open science", "reproducibility", "computational study", "SHA-256", "planted errors", "signal detection"],
   "related_identifiers": [
-    {
-      "identifier": "10.17605/OSF.IO/6H89J",
-      "relation": "isDocumentedBy",
-      "scheme": "doi"
-    },
-    {
-      "identifier": "https://github.com/keyur140/logic-x-ai",
-      "relation": "isSupplementTo",
-      "scheme": "url"
-    }
+    {"identifier": "10.17605/OSF.IO/6H89J", "relation": "isDocumentedBy", "scheme": "doi", "resource_type": "publication-other"},
+    {"identifier": "10.17605/OSF.IO/8YVUZ", "relation": "isSupplementedBy", "scheme": "doi", "resource_type": "dataset"},
+    {"identifier": "https://github.com/keyur140/logic-x-ai", "relation": "isSupplementTo", "scheme": "url"}
   ],
-  "access_right": "open"
+  "notes": "Conducted independently; not an official Brunel University London project. Lab contact for commercial licensing: kp26.research.lab@gmail.com.",
+  "version": "0.3.0"
 }

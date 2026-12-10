@@ -1,0 +1,33 @@
+# Logic x AI study (logicxai) — KP26 Research Lab. Author: KEYUR SHAILESHKUMAR PATEL (ORCID 0009-0008-5261-043X).
+# Conducted independently; not an official Brunel University London project. License: AGPL-3.0-only.
+# Fails if the freeze is broken or the reproducibility metadata (SHA256SUMS.txt, REPRODUCE.md tables) is stale.
+name: repro-check
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install PyYAML==6.0.3
+      - name: Reproducibility metadata up to date
+        run: python tools/update_repro.py --check
+      - name: Every tracked file matches SHA256SUMS.txt
+        run: sha256sum -c --quiet SHA256SUMS.txt
+      - name: Study files match the freeze
+        run: |
+          pip install -r requirements.txt
+          PYTHONPATH=src python -m logicxai status | tee status.json
+          grep -q '"MATCHES_FREEZE"' status.json
+      - name: Zenodo and citation metadata are valid
+        run: |
+          python -c "import json; json.load(open('.zenodo.json'))"
+          pip install jsonschema==4.25.1
+          curl -sSfo cff-schema.json https://raw.githubusercontent.com/citation-file-format/citation-file-format/1.2.0/schema.json
+          python -c "import json,yaml,jsonschema; d=yaml.safe_load(open('CITATION.cff')); d['date-released']=str(d['date-released']); jsonschema.validate(d, json.load(open('cff-schema.json'))); print('CITATION.cff valid')"
