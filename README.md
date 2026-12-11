@@ -1,10 +1,5 @@
 # Logic × AI: who gains most from AI?
 
-[![Zenodo DOI](https://zenodo.org/badge/1474519658.svg)](https://zenodo.org/badge/latestdoi/1474519658)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/keyur140/logic-x-ai/badge)](https://scorecard.dev/viewer/?uri=github.com/keyur140/logic-x-ai)
-[![tests](https://github.com/keyur140/logic-x-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/keyur140/logic-x-ai/actions/workflows/tests.yml)
-[![OSF preregistration](https://img.shields.io/badge/OSF%20preregistration-10.17605%2FOSF.IO%2F6H89J-0072B2)](https://doi.org/10.17605/OSF.IO/6H89J)
-
 **A KP26 Research Lab project** · Version 0.3.0
 
 **A preregistered computational study: does logical reasoning predict who gains most from an AI assistant?**
