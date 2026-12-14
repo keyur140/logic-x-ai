@@ -17,6 +17,21 @@ PATEL, KEYUR SHAILESHKUMAR (2026). *Who gains most from AI? Logical reasoning as
 }
 ```
 
+## Cite the archived code (Zenodo)
+PATEL, KEYUR SHAILESHKUMAR (2026). *Logic × AI: who gains most from AI?* (Version v0.3.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25074008
+
+```bibtex
+@software{patel_2026_logicxai_code,
+  author       = {PATEL, KEYUR SHAILESHKUMAR},
+  title        = {Logic × AI: who gains most from AI?},
+  version      = {v0.3.0},
+  year         = {2026},
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.25074008},
+  url          = {https://doi.org/10.5281/zenodo.25074008}
+}
+```
+
 GitHub also offers "Cite this repository" from `CITATION.cff`.
 
 ## Author
