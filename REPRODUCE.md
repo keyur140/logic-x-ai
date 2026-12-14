@@ -17,6 +17,7 @@ and a GitHub check fails if they are ever out of date.
 |---|---|
 | Preregistration (frozen plan, v0.2.1 package) | https://doi.org/10.17605/OSF.IO/6H89J |
 | All project files, unzipped (code, pilot data, 6,136 raw model replies) | https://doi.org/10.17605/OSF.IO/8YVUZ |
+| Code, release v0.3.0, archived on Zenodo | https://doi.org/10.5281/zenodo.25074008 |
 | Code (this repository; each GitHub release is also archived on Zenodo with its own DOI) | https://github.com/keyur140/logic-x-ai |
 
 ## 1. Get the exact files
