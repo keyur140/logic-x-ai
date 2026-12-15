@@ -1,0 +1,104 @@
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
+# ORCID: https://orcid.org/0009-0008-5261-043X
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md).
+#
+# Confirmatory run, cache-filling part (deviation R1, fullrun/DEVIATIONS_RUN.md).
+# Every 6 hours: one job per unfinished shard. A job restores that shard's answer cache from its
+# newest artifact, runs the registered 'full' profile for that shard for up to ~5.5 h, and saves
+# the cache again. A shard is finished when its run completes with every assistant reply present.
+# "api" = assistants + Groq/Google solvers (needs repo secrets); the rest = Ollama on the runner CPU.
+# Nothing here changes what a model sees: same frozen code, items, seed, prompts and decoding.
+name: fullrun
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "comma-separated shard names (empty = all unfinished)"
+        required: false
+        default: ""
+  push:
+    branches: [claude/project-thread-l0u4wo]
+    paths: [fullrun/TEST_TRIGGER]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WANT: ${{ github.event_name == 'push' && 'smollm2-360m' || inputs.shards }}
+          HAS_API_KEYS: ${{ secrets.GROQ_API_KEY != '' }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, subprocess, yaml
+          c = yaml.safe_load(open("configs/study.yaml"))
+          local = [s["alias"] for s in c["solvers"]
+                   if s["provider"] == "ollama" or s.get("fallback_provider") == "ollama"]
+          heavy = set(open("fullrun/GPU_SHARDS").read().split())   # run on Kaggle GPUs instead
+          allv = (["api"] if os.environ["HAS_API_KEYS"] == "true" else []) + [a for a in local if a not in heavy]
+          want = [x for x in os.environ.get("WANT", "").split(",") if x] or allv
+          todo = [s for s in want if subprocess.run(["python3", "fullrun/gh_cache.py", "has", f"done-{s}"]).returncode]
+          print("shards=" + json.dumps(todo or ["none"]))
+          PY
+          cat "$GITHUB_OUTPUT"
+  shard:
+    needs: plan
+    if: needs.plan.outputs.shards != '["none"]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    concurrency:
+      group: fullrun-${{ matrix.shard }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -q -r requirements.txt && pip install -q -e .
+      - name: Fill the answer cache
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GROQ_API_KEY: ${{ matrix.shard == 'api' && secrets.GROQ_API_KEY || '' }}
+          GROQ_API_KEY_3: ${{ matrix.shard == 'api' && secrets.GROQ_API_KEY_3 || '' }}
+          GOOGLE_API_KEY: ${{ matrix.shard == 'api' && secrets.GOOGLE_API_KEY || '' }}
+          BUDGET_MIN: ${{ github.event_name == 'push' && '20' || '320' }}
+          LOGICXAI_MAX_RETRIES: "30"
+        run: bash fullrun/gh_shard.sh "${{ matrix.shard }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cache-${{ matrix.shard }}
+          path: .fullrun/cache.tgz
+          retention-days: 14
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runlog-${{ matrix.shard }}-${{ github.run_id }}
+          path: |
+            .fullrun/runs/*/manifest.json
+            .fullrun/runs/*/logs/
+            .fullrun/runs/*/assistant/
+            .fullrun/shard.yaml
+            .fullrun/ollama.log
+          retention-days: 90
+      - id: st
+        run: echo "status=$(cat .fullrun/status)" >> "$GITHUB_OUTPUT"
+      - if: steps.st.outputs.status == 'done'
+        uses: actions/upload-artifact@v4
+        with:
+          name: done-${{ matrix.shard }}
+          path: .fullrun/status
+          retention-days: 90
