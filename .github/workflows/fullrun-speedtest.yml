@@ -1,0 +1,37 @@
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
+# ORCID: https://orcid.org/0009-0008-5261-043X
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md).
+# One-off check: how fast a GitHub runner (CPU only) answers with Ollama, before using runners for the full run.
+name: fullrun-speedtest
+on:
+  push:
+    branches: [claude/project-thread-l0u4wo]
+    paths: [.github/workflows/fullrun-speedtest.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - run: nproc; free -g; df -h .
+      - run: |
+          curl -fsSL https://ollama.com/download/ollama-linux-amd64.tar.zst | zstd -d | tar -x -C $HOME --exclude='lib/ollama/cuda*' --exclude='lib/ollama/rocm*'
+          $HOME/bin/ollama --version
+          ($HOME/bin/ollama serve > serve.log 2>&1 &) ; sleep 5
+      - run: |
+          for m in qwen2.5:7b phi4:14b; do
+            $HOME/bin/ollama pull $m > /dev/null
+            python3 - "$m" <<'PY'
+          import json, sys, time, urllib.request
+          m = sys.argv[1]
+          p = "Solve step by step. " + ("If A then B. If B then C. Not C or D. " * 40) + "\nQuestion: Is A true given D is false? End with FINAL: YES or NO."
+          for _ in range(2):
+              t = time.time()
+              r = json.load(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:11434/api/generate", json.dumps({"model": m, "prompt": p, "stream": False, "options": {"temperature": 0, "num_predict": 300}}).encode()), timeout=1800))
+          print(m, "prompt tok", r["prompt_eval_count"], "prompt s", round(r["prompt_eval_duration"]/1e9, 1), "gen tok", r["eval_count"], "gen s", round(r["eval_duration"]/1e9, 1), "wall", round(time.time() - t, 1))
+          PY
+            $HOME/bin/ollama rm $m > /dev/null
+          done

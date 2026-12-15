@@ -22,6 +22,18 @@ inp = Path(glob.glob("/kaggle/input/**/shard.json", recursive=True)[0]).parent
 S = json.loads((inp / "shard.json").read_text())
 deadline = time.time() + S.get("budget_hours", 11.2) * 3600
 
+def install_ollama(dest="/kaggle/tmp/ollama"):
+    """Install Ollama without root tools: download the official tarball, unpack with python-zstandard."""
+    import tarfile, urllib.request
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "zstandard"], check=True)
+    import zstandard
+    os.makedirs(dest, exist_ok=True)
+    with urllib.request.urlopen("https://ollama.com/download/ollama-linux-amd64.tar.zst") as r:
+        tarfile.open(fileobj=zstandard.ZstdDecompressor().stream_reader(r), mode="r|").extractall(dest)
+    os.environ["PATH"] = dest + "/bin:" + os.environ["PATH"]
+    print(subprocess.run("ollama --version", shell=True, capture_output=True, text=True).stdout, flush=True)
+
+
 def sh(c, **kw):
     print("$", c, flush=True)
     return subprocess.run(c, shell=True, check=True, **kw)
@@ -32,7 +44,7 @@ sh(f"git clone -q https://github.com/keyur140/logic-x-ai {repo} && cd {repo} && 
 sh(f"python -m venv {T}/venv && {T}/venv/bin/pip install -q -r {repo}/requirements.txt && {T}/venv/bin/pip install -q -e {repo}")
 py = f"{T}/venv/bin/python"
 sh(f"cd {repo} && {py} -m logicxai status | grep '\"status\"'")
-sh("curl -fsSL https://ollama.com/install.sh | sh > /dev/null 2>&1; ollama --version")
+install_ollama()
 
 base_cache = T / "base_cache"
 for tgz in sorted(inp.glob("*.tgz")):
