@@ -16,13 +16,14 @@
 | All project files, unzipped | https://osf.io/8yvuz/ · DOI [10.17605/OSF.IO/8YVUZ](https://doi.org/10.17605/OSF.IO/8YVUZ) |
 | Code | https://github.com/keyur140/logic-x-ai · release v0.3.0 archived on Zenodo, DOI [10.5281/zenodo.25074008](https://doi.org/10.5281/zenodo.25074008) |
 | Package | `logic-x-ai-study-v0.2.1.zip` (SHA-256 `564e3709ced781773ddbf61bda889f2213f299f24ee03ad4d562e5e69d627706`) |
-| Status | Plan frozen and registered 27 Nov 2026 (v0.2.1, MIT). v0.3.0 (4 Dec): licence changed to AGPL-3.0 + optional commercial licence, no method change (deviation D17). Full run next. |
+| Status | Plan frozen and registered 27 Nov 2026 (v0.2.1, MIT). v0.3.0 (4 Dec): licence changed to AGPL-3.0 + optional commercial licence, no method change (deviation D17). **Confirmatory run started 15 Dec 2026**, expected to finish late January 2027: see [Confirmatory run (live)](Confirmatory-run). |
 | Licence | Code AGPL-3.0-only or commercial licence; documents, data and reports CC BY 4.0 |
 
 ## Pages
 - [Study design](Study-design)
 - [Hypotheses and analysis](Hypotheses-and-analysis)
 - [How to run it](How-to-run-it)
+- [Confirmatory run (live)](Confirmatory-run)
 - [Files guide](Files-guide)
 - [Status and timeline](Status-and-timeline)
 - [Impact and recognition](Impact-and-recognition)

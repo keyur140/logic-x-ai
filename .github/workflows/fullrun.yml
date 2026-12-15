@@ -4,7 +4,7 @@
 # License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md).
 #
 # Confirmatory run, cache-filling part (deviation R1, fullrun/DEVIATIONS_RUN.md).
-# Every 6 hours: one job per unfinished shard. A job restores that shard's answer cache from its
+# Every 3 hours: one job per unfinished shard (a shard already running just queues the next turn). A job restores that shard's answer cache from its
 # newest artifact, runs the registered 'full' profile for that shard for up to ~5.5 h, and saves
 # the cache again. A shard is finished when its run completes with every assistant reply present.
 # "api" = assistants + Groq/Google solvers (needs repo secrets); the rest = Ollama on the runner CPU.
@@ -12,7 +12,7 @@
 name: fullrun
 on:
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
       shards:
@@ -21,7 +21,7 @@ on:
         default: ""
 permissions:
   contents: read
-  actions: read
+  actions: write   # read artifacts, and prune superseded cache copies
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -54,7 +54,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 12
+      max-parallel: 18
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     concurrency:
@@ -72,15 +72,21 @@ jobs:
           GROQ_API_KEY: ${{ matrix.shard == 'api' && secrets.GROQ_API_KEY || '' }}
           GROQ_API_KEY_3: ${{ matrix.shard == 'api' && secrets.GROQ_API_KEY_3 || '' }}
           GOOGLE_API_KEY: ${{ matrix.shard == 'api' && secrets.GOOGLE_API_KEY || '' }}
-          BUDGET_MIN: "320"
+          BUDGET_MIN: "335"
           LOGICXAI_MAX_RETRIES: "30"
         run: bash fullrun/gh_shard.sh "${{ matrix.shard }}"
       - uses: actions/upload-artifact@v4
         with:
           name: cache-${{ matrix.shard }}
           path: .fullrun/cache.tgz
-          retention-days: 14
+          retention-days: 90
           compression-level: 0
+          if-no-files-found: ignore
+      - name: Prune superseded cache copies (keep newest 3)
+        if: hashFiles('.fullrun/cache.tgz') != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python fullrun/gh_cache.py prune "cache-${{ matrix.shard }}" --keep 3 || true
       - uses: actions/upload-artifact@v4
         with:
           name: runlog-${{ matrix.shard }}-${{ github.run_id }}
@@ -91,8 +97,9 @@ jobs:
             .fullrun/shard.yaml
             .fullrun/ollama.log
           retention-days: 90
+          if-no-files-found: ignore
       - id: st
-        run: echo "status=$(cat .fullrun/status)" >> "$GITHUB_OUTPUT"
+        run: echo "status=$(cat .fullrun/status 2>/dev/null || echo error)" >> "$GITHUB_OUTPUT"
       - if: steps.st.outputs.status == 'done'
         uses: actions/upload-artifact@v4
         with:

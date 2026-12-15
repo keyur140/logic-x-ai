@@ -10,9 +10,12 @@
   python fullrun/gh_cache.py fetch NAME [NAME ...] --into DIR   newest artifact of each name -> DIR
   python fullrun/gh_cache.py has NAME                            exit 0 if an artifact NAME exists
   python fullrun/gh_cache.py seed DIR                            unpack fullrun/seed/*.tgz into DIR
+  python fullrun/gh_cache.py prune NAME --keep K                 delete older copies of NAME, keep newest K
 
 Artifacts hold a cache.tgz (the whole cache of one shard). Runs inside Actions with GITHUB_TOKEN
-(actions: read). Unpacking only adds files: an answer already present is never replaced.
+(actions: read; prune needs actions: write). Unpacking only adds files: an answer already present is
+never replaced. A newer cache artifact always contains the older one (restore, add, save), so prune
+only deletes an older copy that is not larger than the newest one.
 """
 import io, json, os, sys, tarfile, urllib.request, zipfile
 from pathlib import Path
@@ -27,10 +30,29 @@ def _get(url):
     return urllib.request.urlopen(req, timeout=600).read()
 
 
-def newest(name):
+def _all(name):
     arts = json.loads(_get(f"{API}/actions/artifacts?name={name}&per_page=100"))["artifacts"]
-    arts = [a for a in arts if not a["expired"]]
-    return max(arts, key=lambda a: a["created_at"]) if arts else None
+    return sorted((a for a in arts if not a["expired"]), key=lambda a: a["created_at"], reverse=True)
+
+
+def newest(name):
+    arts = _all(name)
+    return arts[0] if arts else None
+
+
+def prune(name, keep):
+    arts = _all(name)
+    if len(arts) <= keep:
+        return
+    top = arts[0]["size_in_bytes"]
+    for a in arts[keep:]:
+        if a["size_in_bytes"] <= top:
+            req = urllib.request.Request(f"{API}/actions/artifacts/{a['id']}", method="DELETE",
+                                         headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]})
+            urllib.request.urlopen(req, timeout=60)
+            print("pruned", name, a["id"], a["created_at"], a["size_in_bytes"])
+        else:
+            print("kept (larger than newest)", name, a["id"])
 
 
 def unpack_tgz(fileobj, into: Path) -> int:
@@ -52,6 +74,9 @@ def main():
     cmd = sys.argv[1]
     if cmd == "has":
         sys.exit(0 if newest(sys.argv[2]) else 1)
+    if cmd == "prune":
+        prune(sys.argv[2], int(sys.argv[sys.argv.index("--keep") + 1]))
+        return
     if cmd == "seed":
         into = Path(sys.argv[2]); into.mkdir(parents=True, exist_ok=True)
         for t in sorted(Path(__file__).with_name("seed").glob("*.tgz")):

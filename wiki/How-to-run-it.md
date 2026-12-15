@@ -2,11 +2,14 @@
 
 The complete, always-current guide (exact model IDs, dataset revisions, seeds and hashes) is [`REPRODUCE.md`](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md).
 
-You need Python 3.11+ and, for the small local models, [Ollama](https://ollama.com/download). Everything uses free tiers: cost USD 0.
+You need Python 3.12+ (the pinned packages need it) and, for the small local models, [Ollama](https://ollama.com/download). Everything uses free tiers: cost USD 0.
 
 ```bash
-# 1. Download the latest release zip, check it, unzip
-sha256sum logic-x-ai-study-v0.2.1.zip      # must match the SHA-256 in the release notes
+# 1. Get the exact files and check every one
+git clone https://github.com/keyur140/logic-x-ai && cd logic-x-ai
+git checkout v0.3.0                         # code archived on Zenodo: 10.5281/zenodo.25074008
+sha256sum -c SHA256SUMS.txt                 # every file must say OK
+pip install -r requirements.txt && pip install -e .
 cp .env.example .env                        # paste your free keys (Groq, Google AI Studio, Mistral)
 
 # 2. Optional: download the local open models (about 100 GB)
@@ -33,3 +36,6 @@ Free API tiers have daily limits. When every key for a model is used up, the run
 
 ## What every run saves (`runs/<run id>/`)
 `manifest.json` (author, seeds, versions, models, hashes, gates, self-checks) · `config/` · `items/` · `assistant/` · `raw/trials.jsonl` · `scored/` · `analysis/results.json` + figures · `reports/report.pdf`, `report.html`, `data_card.md` · `logs/` · `SHA256SUMS.txt`.
+
+## How the registered run is being done right now
+The confirmatory run (from 15 Dec 2026) collects answers on free GitHub runners, a free Kaggle GPU and the free APIs, then runs the frozen pipeline once over all saved answers. See [Confirmatory run (live)](Confirmatory-run) and `REPRODUCE.md` step 5.
