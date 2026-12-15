@@ -25,7 +25,8 @@ git fetch -q --depth 1 origin claude/project-thread-l0u4wo 2>/dev/null \
   && git checkout FETCH_HEAD -- fullrun/seed 2>/dev/null || true
 python fullrun/gh_cache.py seed $CACHE --shard "$ALIAS"
 ASSIST=$(python -c "import yaml; print(' '.join('cache-assist-' + a['alias'] for a in yaml.safe_load(open('configs/study.yaml'))['assistants']))")
-python fullrun/gh_cache.py fetch cache-api $ASSIST "cache-$ALIAS" --into $CACHE
+python fullrun/gh_cache.py fetch cache-api $ASSIST "cache-$ALIAS" --into $CACHE \
+  || { echo "could not restore the saved answers; stopping, so no turn redoes old work"; exit 1; }
 warm_benchmarks() {  # load the four benchmarks once (pinned revisions); the run then needs no Hugging Face access
   python - <<'PY'
 import yaml

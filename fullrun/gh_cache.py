@@ -7,7 +7,7 @@
 # License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs, data and reports: CC BY 4.0.
 """Answer-cache storage for the GitHub Actions full run (deviation R1).
 
-  python fullrun/gh_cache.py fetch NAME [NAME ...] --into DIR   newest artifact of each name -> DIR
+  python fullrun/gh_cache.py fetch NAME [NAME ...] --into DIR   every kept copy of each name -> DIR (newest first)
   python fullrun/gh_cache.py has NAME                            exit 0 if an artifact NAME exists
   python fullrun/gh_cache.py seed DIR [--shard NAME | --all]     unpack fullrun/seed/*.tgz into DIR
       (a seed named <shard>__<tag>.tgz goes only to that shard; any other seed goes to every shard)
@@ -16,19 +16,30 @@
 Artifacts hold a cache.tgz (the whole cache of one shard). Runs inside Actions with GITHUB_TOKEN
 (actions: read; prune needs actions: write). Unpacking only adds files: an answer already present is
 never replaced. A newer cache artifact always contains the older one (restore, add, save), so prune
-only deletes an older copy that is not larger than the newest one.
+only deletes an older copy that is not larger than the newest one. fetch unpacks the newest copy first and
+then the older kept copies, which can only add answers the newest one lacks. A failed download of the
+newest copy stops with an error, so a job never runs (and saves) a cache it could not restore.
 """
-import io, json, os, sys, tarfile, urllib.request, zipfile
+import io, json, os, sys, tarfile, time, urllib.error, urllib.request, zipfile
 from pathlib import Path
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "keyur140/logic-x-ai")
 API = "https://api.github.com/repos/" + REPO
 
 
-def _get(url):
-    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
-                                               "Accept": "application/vnd.github+json"})
-    return urllib.request.urlopen(req, timeout=600).read()
+def _get(url, tries=4):
+    for k in range(tries):
+        req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
+        # unredirected: an artifact download answers with a redirect to a signed storage URL, and that
+        # storage refuses any request that still carries the GitHub token (HTTP 401)
+        req.add_unredirected_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
+        try:
+            return urllib.request.urlopen(req, timeout=600).read()
+        except urllib.error.URLError as e:  # HTTPError included
+            if k == tries - 1 or getattr(e, "code", None) in (401, 404):
+                raise
+            print("retrying after", e, flush=True)
+            time.sleep(15 * (k + 1))
 
 
 def _all(name):
@@ -48,8 +59,8 @@ def prune(name, keep):
     top = arts[0]["size_in_bytes"]
     for a in arts[keep:]:
         if a["size_in_bytes"] <= top:
-            req = urllib.request.Request(f"{API}/actions/artifacts/{a['id']}", method="DELETE",
-                                         headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"]})
+            req = urllib.request.Request(f"{API}/actions/artifacts/{a['id']}", method="DELETE")
+            req.add_unredirected_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
             urllib.request.urlopen(req, timeout=60)
             print("pruned", name, a["id"], a["created_at"], a["size_in_bytes"])
         else:
@@ -90,12 +101,18 @@ def main():
     if cmd == "fetch":
         i = sys.argv.index("--into"); into = Path(sys.argv[i + 1]); into.mkdir(parents=True, exist_ok=True)
         for name in sys.argv[2:i]:
-            a = newest(name)
-            if not a:
+            arts = _all(name)
+            if not arts:
                 print(name, "no artifact yet"); continue
-            z = zipfile.ZipFile(io.BytesIO(_get(a["archive_download_url"])))
-            n = sum(unpack_tgz(io.BytesIO(z.read(f)), into) for f in z.namelist() if f.endswith(".tgz"))
-            print(name, "from run", a["workflow_run"]["id"], a["created_at"], "added", n)
+            for k, a in enumerate(arts):  # newest first; an older kept copy only adds what the newest lacks
+                try:
+                    z = zipfile.ZipFile(io.BytesIO(_get(a["archive_download_url"])))
+                except urllib.error.HTTPError as e:
+                    if k == 0 or e.code != 404:
+                        raise
+                    print(name, "older copy", a["id"], "was pruned meanwhile"); continue
+                n = sum(unpack_tgz(io.BytesIO(z.read(f)), into) for f in z.namelist() if f.endswith(".tgz"))
+                print(name, "from run", a["workflow_run"]["id"], a["created_at"], "added", n, flush=True)
         return
     raise SystemExit(__doc__)
 

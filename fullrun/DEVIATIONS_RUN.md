@@ -70,3 +70,7 @@ It collected only 51 answers in 5.5 hours. Since 15 Dec 2026 the jobs are split 
   on a CPU, so the 2-minute wait would have cut it off every time. This changes no request and no answer.
 - The finished helper replies are also printed once into their job's log, with their SHA-256, so the Kaggle GPU
   machine (which cannot read GitHub's stored files) gets byte-identical copies.
+- Bug fixed the same day: a job's second turn could not restore the answers saved by its first turn (the download
+  also sent the GitHub token to the file storage, which refused it), so it started again from the beginning.
+  Nothing was lost or changed, only runner time. When answers are restored, the newest saved copy wins and older
+  copies only add answers it lacks. If a restore fails now, the job stops instead of redoing old work.
