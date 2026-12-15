@@ -11,7 +11,8 @@
 # part for up to ~5.5 h, saves the cache again, and queues its own next turn while it makes progress.
 # A part is finished when every helper reply was there and no answer failed. When a helper AI is
 # finished, the API solvers and a new round of the local models (fullrun-local.yml) are started.
-# The local models run in fullrun-local.yml, at most 6 jobs at a time (the author's choice, 15 Dec 2026).
+# The local models run in fullrun-local.yml, at most 6 jobs at a time (the author's choice, 15 Dec 2026),
+# in two lanes: small models (up to 4 jobs) and the 9-14B models (up to 2 jobs).
 # Nothing here changes what a model sees: same frozen code, items, seed, prompts and decoding.
 name: fullrun (API models)
 on:
@@ -131,4 +132,5 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh workflow run fullrun.yml -R "$GITHUB_REPOSITORY" --ref main -f shards=api-solvers
-          gh workflow run fullrun-local.yml -R "$GITHUB_REPOSITORY" --ref main
+          gh workflow run fullrun-local.yml -R "$GITHUB_REPOSITORY" --ref main -f lane=small
+          gh workflow run fullrun-local.yml -R "$GITHUB_REPOSITORY" --ref main -f lane=big

@@ -82,3 +82,11 @@ It collected only 51 answers in 5.5 hours. Since 15 Dec 2026 the jobs are split 
   starts when a round ends with progress), and the three light API jobs have their own workflow (`fullrun.yml`).
   The local models then take about 2 to 3 weeks, still well inside the 6 weeks the API models need.
 - A job that is cancelled or fails after its run started still saves the answers it collected.
+- **15 Dec 2026, evening (runtime only):** on the first day, 4 of the 6 jobs of the 9-14B models (falcon3-10b,
+  olmo2-13b, mistral-nemo-12b, phi4-14b, qwen2.5-14b) were stopped by GitHub with "The runner has received a shutdown
+  signal" after 0.5 to 5.5 hours; when that happens no later step of the job runs, so the whole turn's answers were
+  lost (gemma2-9b finished its turn). The likely cause is memory (16 GB per runner), not proven. Changes: each local
+  job now runs its turn in 4 parts of 80 minutes and saves the cache after each part; the runner gets 8 GB of extra
+  swap; the job log shows memory and disk every 10 minutes; and the 9-14B models (`fullrun/BIG_SHARDS`) run in their
+  own lane of up to 2 jobs, beside a lane of up to 4 jobs for the smaller models (still at most 6 at once), so a
+  round of small models no longer waits for the slowest big model. Requests, decoding and models are unchanged.

@@ -17,7 +17,7 @@ Both Mistral models use their registered Ollama fallback everywhere. The Mistral
 
 Only the two `assist-…` jobs ever call a helper AI, so each helper reply is made exactly once. Every other job reads the helper replies from the saved answers. When a helper AI has all its replies, every unfinished job is started again so it can use them. (This split was made on 15 Dec 2026, after the first round showed that one job for all API work let the Groq daily limit block everything behind it.)
 
-**Why at most 6 local jobs at a time:** GitHub's free machines are meant for building, testing and publishing a repository's software. Heavy nonstop use for anything else can get jobs stopped or Actions restricted on an account, and running a study there is a grey area. So the author chose a modest load (15 Dec 2026). The local models still finish in about 2 to 3 weeks, well before the API models.
+**Why at most 6 local jobs at a time:** GitHub's free machines are meant for building, testing and publishing a repository's software. Heavy nonstop use for anything else can get jobs stopped or Actions restricted on an account, and running a study there is a grey area. So the author chose a modest load (15 Dec 2026). The small models (up to 4 jobs) and the 9-14B models (up to 2 jobs) run in separate lanes, so the slow ones never hold up the rest, and each job saves its answers every 80 minutes, so a lost machine loses little. The local models still finish in about 2 to 3 weeks, well before the API models.
 
 ## How the answers come together
 1. Each machine runs the registered `full` profile for its own models. Every answer is saved in an **answer cache**: one file per question, named by the SHA-256 of the exact request.
