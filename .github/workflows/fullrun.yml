@@ -98,6 +98,12 @@ jobs:
             .fullrun/ollama.log
           retention-days: 90
           if-no-files-found: ignore
+      - if: hashFiles('.fullrun/assist_export.tgz') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: assist-export
+          path: .fullrun/assist_export.tgz
+          retention-days: 90
       - id: st
         run: echo "status=$(cat .fullrun/status 2>/dev/null || echo error)" >> "$GITHUB_OUTPUT"
       - if: steps.st.outputs.status == 'done'

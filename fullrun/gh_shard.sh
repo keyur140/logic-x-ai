@@ -18,7 +18,7 @@ if python fullrun/gh_cache.py has "done-$ALIAS"; then echo skip > $W/status; ech
 # newest seed answers (collected outside Actions, e.g. assistant replies) may sit on the working branch
 git fetch -q --depth 1 origin claude/project-thread-l0u4wo 2>/dev/null \
   && git checkout FETCH_HEAD -- fullrun/seed 2>/dev/null || true
-python fullrun/gh_cache.py seed $CACHE
+python fullrun/gh_cache.py seed $CACHE --shard "$ALIAS"
 python fullrun/gh_cache.py fetch cache-api cache-$ALIAS --into $CACHE
 if [ "$ALIAS" = api ]; then
   python fullrun/make_shard_config.py $W/shard.yaml --solvers allam-2-7b,gpt-oss-20b,qwen3.8-27b,gemma-4-26b
@@ -71,4 +71,31 @@ sys.exit(0 if rows and miss == 0 and m.get("status") != "paused_daily_limit" els
 PY
 fi
 echo $st > $W/status; echo "status: $st"
+# api shard: once every helper-AI reply exists, print them once into this job's log (between markers,
+# with their SHA-256) and keep them as artifact assist-export. Machines that cannot read Actions
+# artifacts (the Kaggle GPU shard) get the identical replies from there.
+if [ "$ALIAS" = api ] && ! python fullrun/gh_cache.py has assist-export; then
+  python - $OUT $CACHE $W/assist_export.tgz <<'PY'
+import glob, hashlib, json, sys, tarfile, yaml
+from pathlib import Path
+out, cache, tgz = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
+run = sorted(glob.glob(out + "/*/"))[-1]
+rows = [json.loads(l) for f in glob.glob(run + "assistant/*.jsonl") for l in open(f)]
+miss = sum(1 for r in rows if not r["ok"] and (r.get("deferred") or any(str(x).startswith("api:") or "all routes failed" in str(x) for x in r.get("failures", []))))
+names = {a["alias"] for a in yaml.safe_load(open("configs/study.yaml"))["assistants"]}
+per = {n: sum(r["assistant"] == n for r in rows) for n in names}
+if miss or min(per.values()) == 0 or len(set(per.values())) != 1:
+    print("assistant replies not complete yet:", per, "missing", miss); sys.exit(0)
+files = sorted(f for f in cache.rglob("*.json") if json.loads(f.read_text()).get("alias") in names)
+with tarfile.open(tgz, "w:gz") as tf:
+    for f in files:
+        tf.add(f, arcname=str(f.relative_to(cache)))
+print("assistant replies complete:", len(rows), "rows,", len(files), "cache files")
+PY
+  if [ -f $W/assist_export.tgz ]; then
+    echo "=====ASSIST-EXPORT-BEGIN sha256=$(sha256sum $W/assist_export.tgz | cut -d' ' -f1)====="
+    base64 -w 76 $W/assist_export.tgz
+    echo "=====ASSIST-EXPORT-END====="
+  fi
+fi
 exit 0

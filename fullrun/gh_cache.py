@@ -9,7 +9,8 @@
 
   python fullrun/gh_cache.py fetch NAME [NAME ...] --into DIR   newest artifact of each name -> DIR
   python fullrun/gh_cache.py has NAME                            exit 0 if an artifact NAME exists
-  python fullrun/gh_cache.py seed DIR                            unpack fullrun/seed/*.tgz into DIR
+  python fullrun/gh_cache.py seed DIR [--shard NAME | --all]     unpack fullrun/seed/*.tgz into DIR
+      (a seed named <shard>__<tag>.tgz goes only to that shard; any other seed goes to every shard)
   python fullrun/gh_cache.py prune NAME --keep K                 delete older copies of NAME, keep newest K
 
 Artifacts hold a cache.tgz (the whole cache of one shard). Runs inside Actions with GITHUB_TOKEN
@@ -79,7 +80,11 @@ def main():
         return
     if cmd == "seed":
         into = Path(sys.argv[2]); into.mkdir(parents=True, exist_ok=True)
+        shard = sys.argv[sys.argv.index("--shard") + 1] if "--shard" in sys.argv else None
         for t in sorted(Path(__file__).with_name("seed").glob("*.tgz")):
+            owner = t.name.split("__")[0] if "__" in t.name else None
+            if owner and "--all" not in sys.argv and owner != shard:
+                continue
             print(t.name, "added", unpack_tgz(open(t, "rb"), into))
         return
     if cmd == "fetch":
