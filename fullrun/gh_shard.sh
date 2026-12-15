@@ -17,11 +17,16 @@
 # leaves .fullrun/cache.tgz (the whole cache) for upload. Writes .fullrun/status (done|partial|skip)
 # and .fullrun/chain (yes when another turn should follow). .fullrun/started marks that the run began,
 # so the workflow can still save what was collected if the job is cancelled or fails.
+# PART (fullrun-local.yml): a local model's turn is run in parts, and the workflow saves the cache after
+# each part. Part 2+ reuses the restored cache and the running Ollama of part 1, and runs only when the
+# part before ran out of time (it then leaves .fullrun/more).
 set -uo pipefail
 ALIAS="$1"; BUDGET="${BUDGET_MIN:-320}"
 W=.fullrun; mkdir -p $W; CACHE=$W/cache; OUT=$W/runs
+PART="${PART:-1}"; rm -f $W/more
 python -m logicxai status | grep -q '"MATCHES_FREEZE"' || { echo "freeze does not match"; exit 1; }
 if python fullrun/gh_cache.py has "done-$ALIAS"; then echo skip > $W/status; echo "already done"; exit 0; fi
+if [ "$PART" = 1 ]; then
 # newest seed answers (collected outside Actions) may sit on the working branch
 git fetch -q --depth 1 origin claude/project-thread-l0u4wo 2>/dev/null \
   && git checkout FETCH_HEAD -- fullrun/seed 2>/dev/null || true
@@ -29,6 +34,7 @@ python fullrun/gh_cache.py seed $CACHE --shard "$ALIAS"
 ASSIST=$(python -c "import yaml; print(' '.join('cache-assist-' + a['alias'] for a in yaml.safe_load(open('configs/study.yaml'))['assistants']))")
 python fullrun/gh_cache.py fetch cache-api $ASSIST "cache-$ALIAS" --into $CACHE \
   || { echo "could not restore the saved answers; stopping, so no turn redoes old work"; exit 1; }
+fi
 warm_benchmarks() {  # load the four benchmarks once (pinned revisions); the run then needs no Hugging Face access
   python - <<'PY'
 import yaml
@@ -60,6 +66,7 @@ case "$ALIAS" in
     # default 120 s wait would cut it off and the answer could never be collected (changes no request)
     export GROQ_API_KEY=cache-only GOOGLE_API_KEY=cache-only LOGICXAI_MAX_RETRIES=1 LOGICXAI_TIMEOUT=1800
     unset MISTRAL_API_KEY GROQ_API_KEY_2 GROQ_API_KEY_3 || true
+    if [ "$PART" = 1 ]; then
     curl -fsSL https://ollama.com/download/ollama-linux-amd64.tar.zst | zstd -d | tar -x -C $HOME \
       --exclude='lib/ollama/cuda*' --exclude='lib/ollama/rocm*' --exclude='lib/ollama/vulkan*'
     (OLLAMA_KEEP_ALIVE=24h $HOME/bin/ollama serve > $W/ollama.log 2>&1 &); sleep 5
@@ -71,15 +78,24 @@ for s in yaml.safe_load(open("configs/study.yaml"))["solvers"]:
 PY
 )
     $HOME/bin/ollama pull "$TAG" > /dev/null || { echo "ollama pull $TAG failed"; exit 1; }
+    else  # part 2+: Ollama from part 1 normally still runs; start it again if not
+      curl -fs http://127.0.0.1:11434/ > /dev/null || { (OLLAMA_KEEP_ALIVE=24h $HOME/bin/ollama serve >> $W/ollama.log 2>&1 &); sleep 5; }
+    fi
     EXTRA=""
     warm_benchmarks
     # and no request can leave the runner: API hosts go to a dead proxy, Ollama stays local
     export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost ;;
 esac
-before=$(find $CACHE -name '*.json' | wc -l)
+[ -f $W/before ] || find $CACHE -name '*.json' | wc -l > $W/before   # counted once per job (all parts)
+before=$(cat $W/before)
 touch $W/started
-timeout "${BUDGET}m" python -m logicxai run --profile full --config $W/shard.yaml --cache $CACHE --out $OUT   --run-id "fill-$ALIAS-${GITHUB_RUN_ID:-local}" $EXTRA
+# memory and disk every 10 min in the job log, to tell why a runner is lost (read-only)
+( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/{print "mem used " $3 "/" $2 " MB"} /Swap/{print "swap used " $3 " MB"}' | paste -sd' ') disk $(df -h / | awk 'NR==2{print $5}')"; done ) &
+MON=$!
+RUNID="fill-$ALIAS-${GITHUB_RUN_ID:-local}"; [ "$PART" = 1 ] || RUNID="$RUNID-p$PART"
+timeout "${BUDGET}m" python -m logicxai run --profile full --config $W/shard.yaml --cache $CACHE --out $OUT   --run-id "$RUNID" $EXTRA
 rc=$?
+kill $MON 2>/dev/null; pkill -P $MON 2>/dev/null; pkill -f "sleep 600" 2>/dev/null   # its sleep would keep the log pipe open
 after=$(find $CACHE -name '*.json' | wc -l)
 echo "exit $rc; cache files $before -> $after"
 tar -czf $W/cache.tgz -C $CACHE .
@@ -138,6 +154,8 @@ fi
 echo $st > $W/status; echo "status: $st"
 # another turn at once only if this one made progress or ran out of time (never spin on a stuck shard)
 if [ "$st" = partial ] && { [ "$after" -gt "$before" ] || [ $rc -eq 124 ]; }; then echo yes > $W/chain; else echo no > $W/chain; fi
+# a later part of the same job only when this part ran out of time
+if [ "$st" = partial ] && [ $rc -eq 124 ]; then touch $W/more; fi
 # assist-* shard: once every reply of its helper AI exists, print them once into this job's log (between
 # markers, with their SHA-256) and keep them as artifact export-<shard>. Machines that cannot read Actions
 # artifacts (the Kaggle GPU shard) get the identical replies from there.

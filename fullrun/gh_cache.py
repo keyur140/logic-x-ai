@@ -9,7 +9,7 @@
 
   python fullrun/gh_cache.py fetch NAME [NAME ...] --into DIR   every kept copy of each name -> DIR (newest first)
   python fullrun/gh_cache.py has NAME                            exit 0 if an artifact NAME exists
-  python fullrun/gh_cache.py seed DIR [--shard NAME | --all]     unpack fullrun/seed/*.tgz into DIR
+  python fullrun/gh_cache.py seed DIR [--shard NAME | --all]     unpack fullrun/seed/**/*.tgz into DIR
       (a seed named <shard>__<tag>.tgz goes only to that shard; any other seed goes to every shard)
   python fullrun/gh_cache.py prune NAME --keep K                 delete older copies of NAME, keep newest K
 
@@ -92,7 +92,9 @@ def main():
     if cmd == "seed":
         into = Path(sys.argv[2]); into.mkdir(parents=True, exist_ok=True)
         shard = sys.argv[sys.argv.index("--shard") + 1] if "--shard" in sys.argv else None
-        for t in sorted(Path(__file__).with_name("seed").glob("*.tgz")):
+        # model answers collected outside Actions sit in seed/runs/ (binary run output, which the
+        # frozen no-email test skips, like every runs/ folder); seed/ itself holds the helper seed
+        for t in sorted(Path(__file__).with_name("seed").rglob("*.tgz"), key=lambda t: t.name):
             owner = t.name.split("__")[0] if "__" in t.name else None
             if owner and "--all" not in sys.argv and owner != shard:
                 continue

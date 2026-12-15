@@ -7,10 +7,13 @@
 # One ROUND = one job per unfinished local model (Ollama on the runner's CPU, no request leaves the
 # runner), AT MOST 6 AT A TIME (the author's choice of 15 Dec 2026: GitHub's free machines are meant for
 # building, testing and publishing a repository's software, so the study keeps its load modest).
-# Only one round runs at a time. A job restores its model's answer cache from the saved artifacts, runs
-# the registered 'full' profile for that model for up to ~5.5 h and saves the cache again. When a round
-# ends, the next round is queued if any job made progress or ran out of time. A model is finished when
-# every helper reply was there and no answer failed. A finished helper AI (fullrun.yml) also starts a round.
+# Two LANES, so the slow 9-14B models (fullrun/BIG_SHARDS) never hold up the small ones: lane 'small'
+# runs up to 4 jobs at a time, lane 'big' up to 2 (together still at most 6). Each lane runs one round at
+# a time. A job restores its model's answer cache from the saved artifacts and runs the registered 'full'
+# profile for that model in 4 parts of 80 min, SAVING THE CACHE AFTER EVERY PART, so a runner that is lost
+# mid-turn loses at most one part. When a round ends, the next round of that lane is queued if any job
+# made progress or ran out of time. A model is finished when every helper reply was there and no answer
+# failed. A finished helper AI (fullrun.yml) also starts a round of both lanes.
 # The largest model (fullrun/GPU_SHARDS) runs on a Kaggle GPU instead (fullrun/kaggle_shard.py).
 # Nothing here changes what a model sees: same frozen code, items, seed, prompts and decoding.
 name: fullrun (local models)
@@ -19,27 +22,33 @@ on:
     - cron: "47 5,17 * * *"   # backup only; rounds queue themselves
   workflow_dispatch:
     inputs:
+      lane:
+        description: "small (models up to 8B) or big (fullrun/BIG_SHARDS)"
+        required: false
+        default: "small"
       shards:
-        description: "comma-separated local model names (empty = all unfinished)"
+        description: "comma-separated local model names (empty = all unfinished models of the lane)"
         required: false
         default: ""
 permissions:
   contents: read
   actions: write   # read artifacts, prune superseded cache copies, queue the next round
 concurrency:
-  group: fullrun-local   # one round at a time; a newer request waits for the running round
+  group: fullrun-local-${{ inputs.lane || 'small' }}   # one round per lane at a time; a newer request waits
   cancel-in-progress: false
 jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.p.outputs.shards }}
+      parallel: ${{ steps.p.outputs.parallel }}
     steps:
       - uses: actions/checkout@v4
       - id: p
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WANT: ${{ inputs.shards }}
+          LANE: ${{ inputs.lane || 'small' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os, subprocess, yaml
@@ -47,9 +56,12 @@ jobs:
           gpu = set(open("fullrun/GPU_SHARDS").read().split())   # run on Kaggle GPUs instead
           local = [s["alias"] for s in c["solvers"] if s["alias"] not in gpu and
                    (s["provider"] == "ollama" or s.get("fallback_provider") == "ollama")]
-          want = [x for x in os.environ.get("WANT", "").split(",") if x in local] if os.environ.get("WANT") else local
+          big = set(open("fullrun/BIG_SHARDS").read().split())   # 9-14B: their own lane
+          lane = [s for s in local if (s in big) == (os.environ["LANE"] == "big")]
+          want = [x for x in os.environ.get("WANT", "").split(",") if x in lane] if os.environ.get("WANT") else lane
           todo = [s for s in want if subprocess.run(["python3", "fullrun/gh_cache.py", "has", f"done-{s}"]).returncode]
           print("shards=" + json.dumps(todo or ["none"]))
+          print("parallel=" + ("2" if os.environ["LANE"] == "big" else "4"))   # 2 + 4 = at most 6 at once
           PY
           cat "$GITHUB_OUTPUT"
   shard:
@@ -59,7 +71,7 @@ jobs:
     timeout-minutes: 355
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     concurrency:
@@ -71,23 +83,100 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt && pip install -q -e .
-      - name: Fill the answer cache
+      - name: Add 8 GB of swap (a 14B model plus its context nearly fills the runner's 16 GB of memory)
+        run: |
+          sudo fallocate -l 8G /mnt/fullrun.swap && sudo chmod 600 /mnt/fullrun.swap \
+            && sudo mkswap /mnt/fullrun.swap >/dev/null && sudo swapon /mnt/fullrun.swap || true
+          free -m; df -h / /mnt
+      - name: Fill the answer cache (part 1 of 4)
+        id: fill1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUDGET_MIN: "335"
+          BUDGET_MIN: "80"
+          PART: "1"
         run: bash fullrun/gh_shard.sh "${{ matrix.shard }}"
-      - name: Pack what was collected (also after a cancel or failure, so no answer is lost)
-        if: always() && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
+      - name: Pack what was collected (part 1; also after a cancel or failure, so no answer is lost)
+        if: always() && steps.fill1.outcome != 'skipped' && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
         run: tar -czf .fullrun/cache.tgz -C .fullrun/cache .
-      - uses: actions/upload-artifact@v4
-        if: always() && hashFiles('.fullrun/cache.tgz') != ''
+      - name: Save the cache (part 1)
+        uses: actions/upload-artifact@v4
+        if: always() && steps.fill1.outcome != 'skipped' && hashFiles('.fullrun/cache.tgz') != ''
         with:
           name: cache-${{ matrix.shard }}
           path: .fullrun/cache.tgz
           retention-days: 90
           compression-level: 0
+          overwrite: true   # the copy saved after the previous part of this job is replaced by this fuller one
+      - if: always()
+        run: rm -f .fullrun/cache.tgz
+      - name: Fill the answer cache (part 2 of 4)
+        id: fill2
+        if: hashFiles('.fullrun/more') != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUDGET_MIN: "80"
+          PART: "2"
+        run: bash fullrun/gh_shard.sh "${{ matrix.shard }}"
+      - name: Pack what was collected (part 2; also after a cancel or failure, so no answer is lost)
+        if: always() && steps.fill2.outcome != 'skipped' && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
+        run: tar -czf .fullrun/cache.tgz -C .fullrun/cache .
+      - name: Save the cache (part 2)
+        uses: actions/upload-artifact@v4
+        if: always() && steps.fill2.outcome != 'skipped' && hashFiles('.fullrun/cache.tgz') != ''
+        with:
+          name: cache-${{ matrix.shard }}
+          path: .fullrun/cache.tgz
+          retention-days: 90
+          compression-level: 0
+          overwrite: true   # the copy saved after the previous part of this job is replaced by this fuller one
+      - if: always()
+        run: rm -f .fullrun/cache.tgz
+      - name: Fill the answer cache (part 3 of 4)
+        id: fill3
+        if: hashFiles('.fullrun/more') != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUDGET_MIN: "80"
+          PART: "3"
+        run: bash fullrun/gh_shard.sh "${{ matrix.shard }}"
+      - name: Pack what was collected (part 3; also after a cancel or failure, so no answer is lost)
+        if: always() && steps.fill3.outcome != 'skipped' && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
+        run: tar -czf .fullrun/cache.tgz -C .fullrun/cache .
+      - name: Save the cache (part 3)
+        uses: actions/upload-artifact@v4
+        if: always() && steps.fill3.outcome != 'skipped' && hashFiles('.fullrun/cache.tgz') != ''
+        with:
+          name: cache-${{ matrix.shard }}
+          path: .fullrun/cache.tgz
+          retention-days: 90
+          compression-level: 0
+          overwrite: true   # the copy saved after the previous part of this job is replaced by this fuller one
+      - if: always()
+        run: rm -f .fullrun/cache.tgz
+      - name: Fill the answer cache (part 4 of 4)
+        id: fill4
+        if: hashFiles('.fullrun/more') != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUDGET_MIN: "80"
+          PART: "4"
+        run: bash fullrun/gh_shard.sh "${{ matrix.shard }}"
+      - name: Pack what was collected (part 4; also after a cancel or failure, so no answer is lost)
+        if: always() && steps.fill4.outcome != 'skipped' && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
+        run: tar -czf .fullrun/cache.tgz -C .fullrun/cache .
+      - name: Save the cache (part 4)
+        uses: actions/upload-artifact@v4
+        if: always() && steps.fill4.outcome != 'skipped' && hashFiles('.fullrun/cache.tgz') != ''
+        with:
+          name: cache-${{ matrix.shard }}
+          path: .fullrun/cache.tgz
+          retention-days: 90
+          compression-level: 0
+          overwrite: true   # the copy saved after the previous part of this job is replaced by this fuller one
+      - if: always()
+        run: rm -f .fullrun/cache.tgz
       - name: Prune superseded cache copies (keep newest 3)
-        if: hashFiles('.fullrun/cache.tgz') != ''
+        if: hashFiles('.fullrun/started') != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python fullrun/gh_cache.py prune "cache-${{ matrix.shard }}" --keep 3 || true
@@ -133,4 +222,6 @@ jobs:
         run: |
           n=$(cat turns/*/chain 2>/dev/null | grep -c '^yes' || true)
           echo "models that want another turn: $n"
-          if [ "${n:-0}" -gt 0 ]; then gh workflow run fullrun-local.yml -R "$GITHUB_REPOSITORY" --ref main; fi
+          if [ "${n:-0}" -gt 0 ]; then
+            gh workflow run fullrun-local.yml -R "$GITHUB_REPOSITORY" --ref main -f lane="${{ inputs.lane || 'small' }}"
+          fi
