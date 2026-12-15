@@ -14,6 +14,10 @@ set -uo pipefail
 ALIAS="$1"; BUDGET="${BUDGET_MIN:-320}"
 W=.fullrun; mkdir -p $W; CACHE=$W/cache; OUT=$W/runs
 python -m logicxai status | grep -q '"MATCHES_FREEZE"' || { echo "freeze does not match"; exit 1; }
+if python fullrun/gh_cache.py has "done-$ALIAS"; then echo skip > $W/status; echo "already done"; exit 0; fi
+# newest seed answers (collected outside Actions, e.g. assistant replies) may sit on the working branch
+git fetch -q --depth 1 origin claude/project-thread-l0u4wo 2>/dev/null \
+  && git checkout FETCH_HEAD -- fullrun/seed 2>/dev/null || true
 python fullrun/gh_cache.py seed $CACHE
 python fullrun/gh_cache.py fetch cache-api cache-$ALIAS --into $CACHE
 if [ "$ALIAS" = api ]; then

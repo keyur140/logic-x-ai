@@ -28,10 +28,16 @@ git checkout v0.3.0                 # or the release you want; the registered pa
 sha256sum -c SHA256SUMS.txt         # every tracked file must say OK
 ```
 
-Or download `logic-x-ai-study-v0.3.0.zip` from the release and check it:
-`sha256sum logic-x-ai-study-v0.3.0.zip` must equal the value in the release notes and in the `.sha256` file.
+Or download a package zip and check it with `sha256sum`:
+- `logic-x-ai-study-v0.3.0.zip`, once attached to the GitHub release: SHA-256
+  `2725df05bfa5ae338c944c210bbecc94abf40e0de3599ee7b02c18dbb173c6b1`
+- the registered `logic-x-ai-study-v0.2.1.zip` (OSF 8YVUZ, `06_package/`): SHA-256
+  `564e3709ced781773ddbf61bda889f2213f299f24ee03ad4d562e5e69d627706`
 
-## 2. Set up (Python 3.11 or newer)
+## 2. Set up (Python 3.12 or newer)
+
+The pinned packages (numpy 2.5.3 and others) need Python 3.12 or newer. `README.md` and `pyproject.toml` still say 3.11;
+they are frozen files and get corrected at the next re-freeze.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
@@ -83,6 +89,29 @@ python -m logicxai verify runs/<run id>
 
 Free tiers limit each key per day; the run pauses (`PAUSED`, exit code 3) and continues from the cache.
 
+### How the confirmatory run is actually being done (from 15 Dec 2026, deviation R1)
+
+The answers are collected on several free machines into one answer cache, then the registered run is started once
+with the unchanged frozen config, so every answer is a cache hit. See
+[`fullrun/DEVIATIONS_RUN.md`](fullrun/DEVIATIONS_RUN.md) for the reasons and the possible effects.
+
+```bash
+# fill the cache for some solvers on any machine (a shard = the registered 'full' profile for a subset of solvers)
+python fullrun/make_shard_config.py shard.yaml --solvers qwen2.5-7b,llama3.1-8b
+python -m logicxai run --profile full --config shard.yaml --cache .cache/llm --run-id fill-qwen-llama
+# the helper AIs' replies only
+python fullrun/make_shard_config.py shard_assist.yaml --assistants-only
+# after every shard is finished: the confirmatory run itself (frozen configs/study.yaml, all answers from the cache)
+python -m logicxai run --profile full --cache .cache/llm
+```
+
+Where it runs:
+- Local models: [`.github/workflows/fullrun.yml`](.github/workflows/fullrun.yml) on free GitHub Actions runners, using
+  [`fullrun/gh_shard.sh`](fullrun/gh_shard.sh) and [`fullrun/gh_cache.py`](fullrun/gh_cache.py).
+- mistral-small-24b: [`fullrun/kaggle_shard.py`](fullrun/kaggle_shard.py) on a free Kaggle T4 GPU, merged with
+  [`fullrun/kaggle_collect.py`](fullrun/kaggle_collect.py).
+- API models: the same commands with the free keys.
+
 ## 6. What must match, and what may drift
 
 | Must match exactly | May drift over time |
@@ -103,7 +132,8 @@ every package version, the Ollama digest of every local model, and the provider'
 
 ## 8. If something has changed since the freeze
 
-Every change after registration is listed in [`DEVIATIONS.md`](DEVIATIONS.md). v0.3.0 (D17) changed only licence,
+Every change after registration is listed in [`DEVIATIONS.md`](DEVIATIONS.md). Changes made while the registered
+study runs are in [`fullrun/DEVIATIONS_RUN.md`](fullrun/DEVIATIONS_RUN.md), and get copied into `DEVIATIONS.md` at the next re-freeze. v0.3.0 (D17) changed only licence,
 publisher and version lines; `python scripts/compare_logic.py <v0.2.1 folder> <v0.3.0 folder>` lists every line that differs.
 
 <!-- AUTO:BEGIN (tools/update_repro.py) -->

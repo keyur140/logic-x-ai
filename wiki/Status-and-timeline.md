@@ -9,6 +9,13 @@
 | 3–4 Dec | All project files published unzipped as OSF supplement https://osf.io/8yvuz/ (DOI 10.17605/OSF.IO/8YVUZ), linked from 6h89j; wiki pages on GitHub |
 | 4 Dec | v0.3.0: code licence AGPL-3.0-only + optional commercial licence, KP26 Research Lab name; no method change (deviation D17), re-frozen |
 | 10 Dec | Reproducibility files added (REPRODUCE.md, SHA256SUMS.txt, automatic check). GitHub release v0.3.0 archived on Zenodo, DOI 10.5281/zenodo.25074008 |
-| Next | Full registered run (about 3 weeks on free tiers), then results report and paper with open data |
+| 15 Dec | **Confirmatory run started**: free GitHub Actions runners (local models), a free Kaggle GPU (largest model) and the free Groq and Google APIs. Same frozen study; only where the models run changed (deviation R1). See [Confirmatory run (live)](Confirmatory-run) |
+| Late Jan 2027 (expected) | All answers in. Final run over the merged answers, then the results report, the confirmatory data with its own DOI, and the paper |
 
 Any change after the freeze is logged in `DEVIATIONS.md` with its reason.
+
+## Known issues, fixed at the next re-freeze
+These files are frozen, so they can't change without a new freeze:
+- `README.md` and `pyproject.toml` say Python 3.11+, but the pinned packages need **Python 3.12+**. `REPRODUCE.md` and this wiki already say 3.12.
+- `README.md` will get the Zenodo DOI and a link to `REPRODUCE.md` and to this wiki.
+- Deviation R1 moves from `fullrun/DEVIATIONS_RUN.md` into `DEVIATIONS.md`.

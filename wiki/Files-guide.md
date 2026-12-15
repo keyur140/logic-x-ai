@@ -19,3 +19,17 @@ Download everything, then in that folder run:
 sha256sum -c SHA256SUMS.txt
 ```
 Every line should say `OK`. The registration itself (https://osf.io/6h89j/) holds its own archived copy of the preregistration, freeze file and package with the same hashes.
+
+# Files guide (GitHub repository)
+
+| Folder or file | What is inside |
+|---|---|
+| `src/logicxai/` | The study code (frozen): puzzles, prompts, scoring, gates, analysis, reports |
+| `configs/study.yaml` | Every setting and model (frozen) |
+| `preregistration/`, `docs/` | Preregistration text and documents (frozen) |
+| `freeze/` | `FREEZE.json` (SHA-256 of every study file) and the registered v0.2.1 freeze |
+| `REPRODUCE.md` | Exact commands, models, dataset revisions, seeds and package pins, kept up to date automatically |
+| `SHA256SUMS.txt` | SHA-256 of every file in the repository (checked on every change) |
+| `fullrun/` | How the confirmatory run is collected on free machines, and its deviation note R1 |
+| `wiki/` | The source of these wiki pages |
+| `CITATION.cff`, `.zenodo.json`, `LICENSE`, `COMMERCIAL.md`, `COPYRIGHT.md`, `NOTICE.md` | Citation, archiving and licence |

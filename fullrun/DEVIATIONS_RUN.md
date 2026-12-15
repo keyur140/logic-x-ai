@@ -36,7 +36,8 @@ Everything a model sees stays the same:
 - the freeze must still be `MATCHES_FREEZE`, and the run refuses to start otherwise
 
 **The confirmatory run itself** is `python -m logicxai run --profile full`, run with the unchanged frozen
-`configs/study.yaml` over the merged cache, so every answer is a cache hit. Its manifest, together with every shard's
+`configs/study.yaml` over the merged cache, so every answer is a cache hit. It runs with no Mistral key set, so both Mistral models
+read the answers of their registered Ollama fallback, exactly as in the shards. Its manifest, together with every shard's
 manifest and `logs/llm_calls.jsonl`, records which machine, provider, Ollama weight digest and GPU produced each answer.
 
 **Why:** the author asked for the run to happen in the cloud, and suggested GitHub. The cloud container has 4 CPU cores and no GPU, about
