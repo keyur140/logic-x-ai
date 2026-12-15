@@ -17,10 +17,17 @@ copied into `DEVIATIONS.md` at the next re-freeze, and reported in the results p
 **Registered:** the 22 small models run in Ollama on the author's own computer, and the API models run on free tiers.
 
 **What we do instead:** the answers are collected on several machines into one shared answer cache:
-- The cloud container runs the API models: Groq (gpt-oss-120b, gpt-oss-20b, allam-2-7b, qwen3.8-27b) and Google
-  (Gemma 4 31B and 26B).
-- Free Kaggle notebooks with 2 × NVIDIA T4 GPUs run the 22 Ollama models. They also run the two Mistral models
-  through their registered Ollama fallback, because the Mistral API cannot be reached from the cloud container.
+- The API models run on their registered free APIs: Groq (gpt-oss-120b, gpt-oss-20b, allam-2-7b, qwen3.8-27b) and
+  Google (Gemma 4 31B and 26B). They are called from the author's cloud workspace, and later from a GitHub Actions job
+  that holds the same keys as repository secrets. Groq's free tier was cut to 100 requests a day per model per
+  account, so this part takes about 6 weeks. The author chose to stay free (14 Dec 2026).
+- The Ollama models run on free GitHub Actions runners (4 CPU cores, `.github/workflows/fullrun.yml`, every 6 hours,
+  one job per model, about 5.5 hours each, the answer cache kept as workflow artifacts).
+  mistral-nemo-12b runs here through its registered Ollama fallback.
+- The largest model, mistral-small-24b (registered Ollama fallback), runs on a free Kaggle notebook with
+  2 × NVIDIA T4 GPUs (`fullrun/kaggle_shard.py`), because it does not fit a runner's memory.
+- The Mistral API is not used, because it cannot be reached from the cloud workspace. Both Mistral models therefore use
+  their registered Ollama fallback everywhere, which keeps them consistent.
 
 Each machine runs the registered `full` profile from a *shard* copy of `configs/study.yaml`
 (`fullrun/make_shard_config.py`). A shard config only limits which solvers that machine runs and skips the analysis.
@@ -32,9 +39,9 @@ Everything a model sees stays the same:
 `configs/study.yaml` over the merged cache, so every answer is a cache hit. Its manifest, together with every shard's
 manifest and `logs/llm_calls.jsonl`, records which machine, provider, Ollama weight digest and GPU produced each answer.
 
-**Why:** the author asked for the run to happen in the cloud. The cloud container has 4 CPU cores and no GPU, about
-5 tokens per second for a 7B model, which would mean 2 to 3 months of running time. Kaggle's free GPUs are much faster
-and cost nothing.
+**Why:** the author asked for the run to happen in the cloud, and suggested GitHub. The cloud container has 4 CPU cores and no GPU, about
+5 tokens per second for a 7B model, which would mean 2 to 3 months of running time. Many free GitHub runners in parallel, plus a free Kaggle GPU for
+the largest model, finish in weeks and cost nothing.
 
 **Possible effect:** at temperature 0, Ollama on a GPU can give slightly different text than on a CPU, from
 floating-point order. Any registered machine could produce the same small difference, and it does not favour any

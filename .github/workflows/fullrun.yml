@@ -19,9 +19,6 @@ on:
         description: "comma-separated shard names (empty = all unfinished)"
         required: false
         default: ""
-  push:
-    branches: [claude/project-thread-l0u4wo]
-    paths: [fullrun/TEST_TRIGGER]
 permissions:
   contents: read
   actions: read
@@ -35,7 +32,7 @@ jobs:
       - id: p
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          WANT: ${{ github.event_name == 'push' && 'smollm2-360m' || inputs.shards }}
+          WANT: ${{ inputs.shards }}
           HAS_API_KEYS: ${{ secrets.GROQ_API_KEY != '' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
@@ -75,7 +72,7 @@ jobs:
           GROQ_API_KEY: ${{ matrix.shard == 'api' && secrets.GROQ_API_KEY || '' }}
           GROQ_API_KEY_3: ${{ matrix.shard == 'api' && secrets.GROQ_API_KEY_3 || '' }}
           GOOGLE_API_KEY: ${{ matrix.shard == 'api' && secrets.GOOGLE_API_KEY || '' }}
-          BUDGET_MIN: ${{ github.event_name == 'push' && '20' || '320' }}
+          BUDGET_MIN: "320"
           LOGICXAI_MAX_RETRIES: "30"
         run: bash fullrun/gh_shard.sh "${{ matrix.shard }}"
       - uses: actions/upload-artifact@v4
