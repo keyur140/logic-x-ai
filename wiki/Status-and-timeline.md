@@ -17,5 +17,5 @@ Any change after the freeze is logged in `DEVIATIONS.md` with its reason.
 ## Known issues, fixed at the next re-freeze
 These files are frozen, so they can't change without a new freeze:
 - `README.md` and `pyproject.toml` say Python 3.11+, but the pinned packages need **Python 3.12+**. `REPRODUCE.md` and this wiki already say 3.12.
-- `README.md` will get the Zenodo DOI and a link to `REPRODUCE.md` and to this wiki.
+- `README.md` gets the Zenodo DOI, the registered OSF DOI in "How to cite" (it still says "add the OSF DOI here"), and links to `REPRODUCE.md` and this wiki.
 - Deviation R1 moves from `fullrun/DEVIATIONS_RUN.md` into `DEVIATIONS.md`.
