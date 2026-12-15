@@ -9,7 +9,7 @@
 | 3–4 Dec | All project files published unzipped as OSF supplement https://osf.io/8yvuz/ (DOI 10.17605/OSF.IO/8YVUZ), linked from 6h89j; wiki pages on GitHub |
 | 4 Dec | v0.3.0: code licence AGPL-3.0-only + optional commercial licence, KP26 Research Lab name; no method change (deviation D17), re-frozen |
 | 10 Dec | Reproducibility files added (REPRODUCE.md, SHA256SUMS.txt, automatic check). GitHub release v0.3.0 archived on Zenodo, DOI 10.5281/zenodo.25074008 |
-| 15 Dec | **Confirmatory run started**: free GitHub Actions runners (local models), a free Kaggle GPU (largest model) and the free Groq and Google APIs. Same frozen study; only where the models run changed (deviation R1). See [Confirmatory run (live)](Confirmatory-run) |
+| 15 Dec | **Confirmatory run started**: free GitHub Actions runners (local models), a free Kaggle GPU (largest model) and the free Groq and Google APIs. Same frozen study; only where the models run changed (deviation R1). Later that day the GitHub jobs were split so a helper AI's daily limit no longer holds up the other models (R1 update). See [Confirmatory run (live)](Confirmatory-run) |
 | Late Jan 2027 (expected) | All answers in. Final run over the merged answers, then the results report, the confirmatory data with its own DOI, and the paper |
 
 Any change after the freeze is logged in `DEVIATIONS.md` with its reason.

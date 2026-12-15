@@ -21,8 +21,8 @@ copied into `DEVIATIONS.md` at the next re-freeze, and reported in the results p
   Google (Gemma 4 31B and 26B). They are called from the author's cloud workspace, and later from a GitHub Actions job
   that holds the same keys as repository secrets. Groq's free tier was cut to 100 requests a day per model per
   account, so this part takes about 6 weeks. The author chose to stay free (14 Dec 2026).
-- The Ollama models run on free GitHub Actions runners (4 CPU cores, `.github/workflows/fullrun.yml`, every 6 hours,
-  one job per model, about 5.5 hours each, the answer cache kept as workflow artifacts).
+- The Ollama models run on free GitHub Actions runners (4 CPU cores, `.github/workflows/fullrun.yml`, one job per
+  model, about 5.5 hours per turn, the answer cache kept as workflow artifacts; see the 15 Dec update below).
   mistral-nemo-12b runs here through its registered Ollama fallback.
 - The largest model, mistral-small-24b (registered Ollama fallback), runs on a free Kaggle notebook with
   2 × NVIDIA T4 GPUs (`fullrun/kaggle_shard.py`), because it does not fit a runner's memory.
@@ -47,3 +47,26 @@ the largest model, finish in weeks and cost nothing.
 **Possible effect:** at temperature 0, Ollama on a GPU can give slightly different text than on a CPU, from
 floating-point order. Any registered machine could produce the same small difference, and it does not favour any
 hypothesis. The Ollama digests are recorded so the exact weights are known.
+
+### R1 update (15 Dec 2026): how the GitHub jobs are split. Still scheduling only
+
+The first GitHub round showed that one job for all API work was too slow: the helper AI gpt-oss-120b waits for
+Groq's daily limit, and everything after it (the Gemma 4 31B helper and the four API solvers) waited behind it.
+It collected only 51 answers in 5.5 hours. Since 15 Dec 2026 the jobs are split like this:
+- **`assist-gpt-oss-120b` and `assist-gemma-4-31b`**: one job per helper AI. These are the only jobs that ever call a
+  helper AI, so every helper reply is made exactly once and there is one copy of it.
+- **`api-solvers`**: the four API solvers (allam-2-7b, gpt-oss-20b, qwen3.8-27b on Groq; Gemma 4 26B on Google)
+  side by side. It reads the helper replies from the answer cache only: its helper entries point at a small local
+  server that refuses every request, so it cannot call a helper AI. The cache key does not contain the provider,
+  so the cached replies are found exactly as registered.
+- **One job per local model** (Ollama on the runner's CPU), as before. It reads the helper replies from the cache
+  and cannot reach any API.
+- A job that made progress queues its next turn at once; the 3-hourly schedule is only a backup. When a helper AI
+  has all its replies, every unfinished job is started again so it can use them.
+- A job only counts as finished when every helper reply was available **and** no answer failed (a failed answer is
+  not saved, so it is asked again in a later turn).
+- The client now waits up to 30 minutes for one answer from a local model (CPU runner or Kaggle GPU) and up to
+  10 minutes for one API reply, instead of 2 minutes. A long 'careful' answer of a 14B model takes several minutes
+  on a CPU, so the 2-minute wait would have cut it off every time. This changes no request and no answer.
+- The finished helper replies are also printed once into their job's log, with their SHA-256, so the Kaggle GPU
+  machine (which cannot read GitHub's stored files) gets byte-identical copies.

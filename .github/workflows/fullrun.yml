@@ -4,10 +4,14 @@
 # License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md).
 #
 # Confirmatory run, cache-filling part (deviation R1, fullrun/DEVIATIONS_RUN.md).
-# Every 3 hours: one job per unfinished shard (a shard already running just queues the next turn). A job restores that shard's answer cache from its
+# Every 3 hours, and right after any turn that made progress: one job per unfinished shard (a shard
+# already running just queues the next turn). A job restores that shard's answer cache from its
 # newest artifact, runs the registered 'full' profile for that shard for up to ~5.5 h, and saves
-# the cache again. A shard is finished when its run completes with every assistant reply present.
-# "api" = assistants + Groq/Google solvers (needs repo secrets); the rest = Ollama on the runner CPU.
+# the cache again. A shard is finished when its run completes with every assistant reply present
+# and no failed answer; when a helper AI finishes, every unfinished shard is started again.
+# assist-<helper> = a helper AI's replies on its free API; api-solvers = the Groq and Google solvers side by
+# side on their free APIs (helper replies read from the cache only); both need the repo secrets.
+# Every other shard = one local solver in Ollama on the runner's CPU.
 # Nothing here changes what a model sees: same frozen code, items, seed, prompts and decoding.
 name: fullrun
 on:
@@ -40,8 +44,9 @@ jobs:
           c = yaml.safe_load(open("configs/study.yaml"))
           local = [s["alias"] for s in c["solvers"]
                    if s["provider"] == "ollama" or s.get("fallback_provider") == "ollama"]
+          api = ["assist-" + a["alias"] for a in c["assistants"]] + ["api-solvers"]
           heavy = set(open("fullrun/GPU_SHARDS").read().split())   # run on Kaggle GPUs instead
-          allv = (["api"] if os.environ["HAS_API_KEYS"] == "true" else []) + [a for a in local if a not in heavy]
+          allv = (api if os.environ["HAS_API_KEYS"] == "true" else []) + [a for a in local if a not in heavy]
           want = [x for x in os.environ.get("WANT", "").split(",") if x] or allv
           todo = [s for s in want if subprocess.run(["python3", "fullrun/gh_cache.py", "has", f"done-{s}"]).returncode]
           print("shards=" + json.dumps(todo or ["none"]))
@@ -69,11 +74,12 @@ jobs:
       - name: Fill the answer cache
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GROQ_API_KEY: ${{ matrix.shard == 'api' && secrets.GROQ_API_KEY || '' }}
-          GROQ_API_KEY_3: ${{ matrix.shard == 'api' && secrets.GROQ_API_KEY_3 || '' }}
-          GOOGLE_API_KEY: ${{ matrix.shard == 'api' && secrets.GOOGLE_API_KEY || '' }}
+          GROQ_API_KEY: ${{ (matrix.shard == 'api-solvers' || startsWith(matrix.shard, 'assist-')) && secrets.GROQ_API_KEY || '' }}
+          GROQ_API_KEY_3: ${{ (matrix.shard == 'api-solvers' || startsWith(matrix.shard, 'assist-')) && secrets.GROQ_API_KEY_3 || '' }}
+          GOOGLE_API_KEY: ${{ (matrix.shard == 'api-solvers' || startsWith(matrix.shard, 'assist-')) && secrets.GOOGLE_API_KEY || '' }}
           BUDGET_MIN: "335"
           LOGICXAI_MAX_RETRIES: "30"
+          LOGICXAI_TIMEOUT: "600"   # wait up to 10 min for one API reply (local shards: 30 min); changes no request
         run: bash fullrun/gh_shard.sh "${{ matrix.shard }}"
       - uses: actions/upload-artifact@v4
         with:
@@ -101,14 +107,26 @@ jobs:
       - if: hashFiles('.fullrun/assist_export.tgz') != ''
         uses: actions/upload-artifact@v4
         with:
-          name: assist-export
+          name: export-${{ matrix.shard }}
           path: .fullrun/assist_export.tgz
           retention-days: 90
       - id: st
-        run: echo "status=$(cat .fullrun/status 2>/dev/null || echo error)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "status=$(cat .fullrun/status 2>/dev/null || echo error)" >> "$GITHUB_OUTPUT"
+          echo "chain=$(cat .fullrun/chain 2>/dev/null || echo no)" >> "$GITHUB_OUTPUT"
       - if: steps.st.outputs.status == 'done'
         uses: actions/upload-artifact@v4
         with:
           name: done-${{ matrix.shard }}
           path: .fullrun/status
           retention-days: 90
+      - name: Queue the next turn of this shard at once (only after progress; the 3-hourly schedule is the backup)
+        if: steps.st.outputs.chain == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run fullrun.yml -R "$GITHUB_REPOSITORY" --ref main -f shards="${{ matrix.shard }}"
+      - name: A helper AI has all its replies, so start every unfinished shard (they can now use them)
+        if: steps.st.outputs.status == 'done' && startsWith(matrix.shard, 'assist-')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run fullrun.yml -R "$GITHUB_REPOSITORY" --ref main

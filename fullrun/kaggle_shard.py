@@ -65,8 +65,10 @@ for gi, aliases in enumerate(S["groups"]):
     shutil.copytree(base_cache, cache, dirs_exist_ok=True)
     cfgp = T / f"shard{gi}.yaml"
     sh(f"cd {repo} && {py} fullrun/make_shard_config.py {cfgp} --solvers {','.join(aliases)}")
+    # LOGICXAI_TIMEOUT: a long 'careful' answer of a 24B model can take several minutes on a T4; the
+    # default 120 s wait would cut it off (and retry it in vain). Changes no request.
     renv = dict(env, OLLAMA_BASE_URL=f"http://127.0.0.1:{port}", GROQ_API_KEY="cache-only",
-                GOOGLE_API_KEY="cache-only", LOGICXAI_MAX_RETRIES="5")
+                GOOGLE_API_KEY="cache-only", LOGICXAI_MAX_RETRIES="5", LOGICXAI_TIMEOUT="1800")
     renv.pop("MISTRAL_API_KEY", None)
     # pull the Ollama tags of this group (incl. Mistral fallbacks)
     import yaml
