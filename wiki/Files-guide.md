@@ -31,5 +31,5 @@ Every line should say `OK`. The registration itself (https://osf.io/6h89j/) hold
 | `REPRODUCE.md` | Exact commands, models, dataset revisions, seeds and package pins, kept up to date automatically |
 | `SHA256SUMS.txt` | SHA-256 of every file in the repository (checked on every change) |
 | `fullrun/` | How the confirmatory run is collected on free machines, and its deviation note R1 |
-| `wiki/` | The source of these wiki pages |
+| `wiki/` | The source of these wiki pages, published to the GitHub wiki automatically (`.github/workflows/wiki-sync.yml`) |
 | `CITATION.cff`, `.zenodo.json`, `LICENSE`, `COMMERCIAL.md`, `COPYRIGHT.md`, `NOTICE.md` | Citation, archiving and licence |
