@@ -108,11 +108,13 @@ python -m logicxai run --profile full --cache .cache/llm
 ```
 
 Where it runs:
-- [`.github/workflows/fullrun.yml`](.github/workflows/fullrun.yml) on free GitHub Actions runners, using
-  [`fullrun/gh_shard.sh`](fullrun/gh_shard.sh) and [`fullrun/gh_cache.py`](fullrun/gh_cache.py). Jobs:
-  `assist-gpt-oss-120b` and `assist-gemma-4-31b` (helper replies, free APIs), `api-solvers` (the four API solvers,
-  free APIs), and one job per local model (Ollama on the runner's CPU). Each job queues its own next turn while it
-  makes progress; `bash fullrun/gh_shard.sh <job name>` runs one turn on any Linux machine.
+- Free GitHub Actions runners, using [`fullrun/gh_shard.sh`](fullrun/gh_shard.sh) and
+  [`fullrun/gh_cache.py`](fullrun/gh_cache.py):
+  [`.github/workflows/fullrun.yml`](.github/workflows/fullrun.yml) runs `assist-gpt-oss-120b` and `assist-gemma-4-31b`
+  (helper replies, free APIs) and `api-solvers` (the four API solvers, free APIs); each queues its own next turn while
+  it makes progress. [`.github/workflows/fullrun-local.yml`](.github/workflows/fullrun-local.yml) runs one job per
+  local model (Ollama on the runner's CPU) in rounds of at most 6 jobs at a time.
+  `bash fullrun/gh_shard.sh <job name>` runs one turn on any Linux machine.
 - mistral-small-24b: [`fullrun/kaggle_shard.py`](fullrun/kaggle_shard.py) on a free Kaggle T4 GPU, merged with
   [`fullrun/kaggle_collect.py`](fullrun/kaggle_collect.py).
 - Slow machines: `LOGICXAI_TIMEOUT=1800` lets the client wait up to 30 minutes for one answer (default 120 s). It
