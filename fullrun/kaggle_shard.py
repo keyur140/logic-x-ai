@@ -41,7 +41,7 @@ def sh(c, **kw):
 sh("nvidia-smi --query-gpu=name,memory.total --format=csv")
 repo = T / "logic-x-ai"
 sh(f"git clone -q https://github.com/keyur140/logic-x-ai {repo} && cd {repo} && git checkout -q {S['commit']}")
-sh(f"python -m venv {T}/venv && {T}/venv/bin/pip install -q -r {repo}/requirements.txt && {T}/venv/bin/pip install -q -e {repo}")
+sh(f"pip install -q uv && uv venv -q {T}/venv && uv pip install -q --python {T}/venv/bin/python -r {repo}/requirements.txt -e {repo}")
 py = f"{T}/venv/bin/python"
 sh(f"cd {repo} && {py} -m logicxai status | grep '\"status\"'")
 install_ollama()
