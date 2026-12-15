@@ -99,18 +99,24 @@ with the unchanged frozen config, so every answer is a cache hit. See
 # fill the cache for some solvers on any machine (a shard = the registered 'full' profile for a subset of solvers)
 python fullrun/make_shard_config.py shard.yaml --solvers qwen2.5-7b,llama3.1-8b
 python -m logicxai run --profile full --config shard.yaml --cache .cache/llm --run-id fill-qwen-llama
-# the helper AIs' replies only
-python fullrun/make_shard_config.py shard_assist.yaml --assistants-only
+# the replies of one helper AI only (the only kind of shard that calls a helper AI)
+python fullrun/make_shard_config.py shard_assist.yaml --assistants-only --assistant gpt-oss-120b
+# solvers that hold API keys but must never call a helper AI: helper replies are read from the cache only
+python fullrun/make_shard_config.py shard_api.yaml --solvers gpt-oss-20b,gemma-4-26b --assistants-from-cache
 # after every shard is finished: the confirmatory run itself (frozen configs/study.yaml, all answers from the cache)
 python -m logicxai run --profile full --cache .cache/llm
 ```
 
 Where it runs:
-- Local models: [`.github/workflows/fullrun.yml`](.github/workflows/fullrun.yml) on free GitHub Actions runners, using
-  [`fullrun/gh_shard.sh`](fullrun/gh_shard.sh) and [`fullrun/gh_cache.py`](fullrun/gh_cache.py).
+- [`.github/workflows/fullrun.yml`](.github/workflows/fullrun.yml) on free GitHub Actions runners, using
+  [`fullrun/gh_shard.sh`](fullrun/gh_shard.sh) and [`fullrun/gh_cache.py`](fullrun/gh_cache.py). Jobs:
+  `assist-gpt-oss-120b` and `assist-gemma-4-31b` (helper replies, free APIs), `api-solvers` (the four API solvers,
+  free APIs), and one job per local model (Ollama on the runner's CPU). Each job queues its own next turn while it
+  makes progress; `bash fullrun/gh_shard.sh <job name>` runs one turn on any Linux machine.
 - mistral-small-24b: [`fullrun/kaggle_shard.py`](fullrun/kaggle_shard.py) on a free Kaggle T4 GPU, merged with
   [`fullrun/kaggle_collect.py`](fullrun/kaggle_collect.py).
-- API models: the same commands with the free keys.
+- Slow machines: `LOGICXAI_TIMEOUT=1800` lets the client wait up to 30 minutes for one answer (default 120 s). It
+  changes no request.
 
 ## 6. What must match, and what may drift
 

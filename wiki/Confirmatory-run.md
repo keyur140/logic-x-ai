@@ -8,12 +8,14 @@ The registered study asks 28 open AI models about 239,000 questions. **Nothing a
 ## Where each part runs
 | Part | Models | Where | Limit |
 |---|---|---|---|
-| Helper AIs (assistants) | gpt-oss-120b (Groq), Gemma 4 31B (Google) | Free APIs | Groq free tier: 100 requests a day per model per account |
-| API solvers | allam-2-7b, gpt-oss-20b, qwen3.8-27b (Groq), Gemma 4 26B (Google) | Free APIs | Same daily limits, so about 6 weeks |
-| 21 local solvers | 20 Ollama models (0.36B to 14.7B) + mistral-nemo-12b | Free GitHub Actions runners (4 CPU cores each), up to 18 at once, a new turn every 3 hours | About 7 words a second for a 7B model |
+| Helper AIs (assistants) | gpt-oss-120b (Groq), Gemma 4 31B (Google) | Free APIs, one GitHub job each (`assist-…`) | Groq free tier: 100 requests a day per model per account |
+| API solvers | allam-2-7b, gpt-oss-20b, qwen3.8-27b (Groq), Gemma 4 26B (Google) | Free APIs, one GitHub job side by side (`api-solvers`) | Same daily limits, so about 6 weeks |
+| 21 local solvers | 20 Ollama models (0.36B to 14.7B) + mistral-nemo-12b | Free GitHub Actions runners (4 CPU cores each), one job per model, up to 18 at once; each job starts its next turn as soon as one ends | About 7 words a second for a 7B model |
 | Largest local solver | mistral-small-24b | Free Kaggle notebook, 2 × NVIDIA T4 GPU | 30 GPU hours a week |
 
 Both Mistral models use their registered Ollama fallback everywhere. The Mistral API can't be reached from the author's cloud workspace, and this way the two models stay consistent.
+
+Only the two `assist-…` jobs ever call a helper AI, so each helper reply is made exactly once. Every other job reads the helper replies from the saved answers. When a helper AI has all its replies, every unfinished job is started again so it can use them. (This split was made on 15 Dec 2026, after the first round showed that one job for all API work let the Groq daily limit block everything behind it.)
 
 ## How the answers come together
 1. Each machine runs the registered `full` profile for its own models. Every answer is saved in an **answer cache**: one file per question, named by the SHA-256 of the exact request.
@@ -21,7 +23,7 @@ Both Mistral models use their registered Ollama fallback everywhere. The Mistral
 3. The answer cache, every log line, and the fingerprint (digest) of every local model's weights are deposited with the results.
 
 ## Follow the progress
-- **GitHub:** [Actions → fullrun](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun.yml). Each job is one model. A model is finished when its job uploads `done-<model>`.
+- **GitHub:** [Actions → fullrun](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun.yml). Each job is one model (or `assist-…` / `api-solvers`). A job is finished when it uploads `done-<job>`: every helper reply was there and no answer failed.
 - **How to repeat it yourself:** [`REPRODUCE.md`](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md), step 5.
 
 ## Why it takes about 6 weeks
