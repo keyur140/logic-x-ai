@@ -2,6 +2,7 @@
 
 - [Home](Home)
 - [Study design](Study-design)
+- [Benchmarks and test sets](Benchmarks-and-test-sets)
 - [Hypotheses and analysis](Hypotheses-and-analysis)
 - [How to run it](How-to-run-it)
 - [Confirmatory run (live)](Confirmatory-run)
