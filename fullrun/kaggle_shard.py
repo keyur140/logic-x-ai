@@ -54,7 +54,7 @@ for tgz in sorted(inp.glob("*.tgz")):
 procs = []
 for gi, aliases in enumerate(S["groups"]):
     port = 11434 + gi
-    env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gi), OLLAMA_HOST=f"127.0.0.1:{port}",
+    env = dict(os.environ, CUDA_VISIBLE_DEVICES=str(gi) if len(S["groups"]) > 1 else "0,1", OLLAMA_HOST=f"127.0.0.1:{port}",
                OLLAMA_MODELS=str(T / "models"), OLLAMA_KEEP_ALIVE="24h")
     subprocess.Popen("ollama serve", shell=True, env=env, stdout=open(W / f"serve{gi}.log", "w"),
                      stderr=subprocess.STDOUT)
