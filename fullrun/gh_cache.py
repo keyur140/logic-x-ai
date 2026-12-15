@@ -1,0 +1,74 @@
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
+# ORCID: https://orcid.org/0009-0008-5261-043X
+# Affiliations: 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK;
+#               2) Independent researcher
+# Note: Conducted independently; not an official Brunel University London project.
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs, data and reports: CC BY 4.0.
+"""Answer-cache storage for the GitHub Actions full run (deviation R1).
+
+  python fullrun/gh_cache.py fetch NAME [NAME ...] --into DIR   newest artifact of each name -> DIR
+  python fullrun/gh_cache.py has NAME                            exit 0 if an artifact NAME exists
+  python fullrun/gh_cache.py seed DIR                            unpack fullrun/seed/*.tgz into DIR
+
+Artifacts hold a cache.tgz (the whole cache of one shard). Runs inside Actions with GITHUB_TOKEN
+(actions: read). Unpacking only adds files: an answer already present is never replaced.
+"""
+import io, json, os, sys, tarfile, urllib.request, zipfile
+from pathlib import Path
+
+REPO = os.environ.get("GITHUB_REPOSITORY", "keyur140/logic-x-ai")
+API = "https://api.github.com/repos/" + REPO
+
+
+def _get(url):
+    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                                               "Accept": "application/vnd.github+json"})
+    return urllib.request.urlopen(req, timeout=600).read()
+
+
+def newest(name):
+    arts = json.loads(_get(f"{API}/actions/artifacts?name={name}&per_page=100"))["artifacts"]
+    arts = [a for a in arts if not a["expired"]]
+    return max(arts, key=lambda a: a["created_at"]) if arts else None
+
+
+def unpack_tgz(fileobj, into: Path) -> int:
+    n = 0
+    with tarfile.open(fileobj=fileobj, mode="r:*") as tf:
+        for m in tf.getmembers():
+            if not m.isfile() or ".." in m.name or m.name.startswith("/"):
+                continue
+            out = into / m.name
+            if out.exists():
+                continue
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_bytes(tf.extractfile(m).read())
+            n += 1
+    return n
+
+
+def main():
+    cmd = sys.argv[1]
+    if cmd == "has":
+        sys.exit(0 if newest(sys.argv[2]) else 1)
+    if cmd == "seed":
+        into = Path(sys.argv[2]); into.mkdir(parents=True, exist_ok=True)
+        for t in sorted(Path(__file__).with_name("seed").glob("*.tgz")):
+            print(t.name, "added", unpack_tgz(open(t, "rb"), into))
+        return
+    if cmd == "fetch":
+        i = sys.argv.index("--into"); into = Path(sys.argv[i + 1]); into.mkdir(parents=True, exist_ok=True)
+        for name in sys.argv[2:i]:
+            a = newest(name)
+            if not a:
+                print(name, "no artifact yet"); continue
+            z = zipfile.ZipFile(io.BytesIO(_get(a["archive_download_url"])))
+            n = sum(unpack_tgz(io.BytesIO(z.read(f)), into) for f in z.namelist() if f.endswith(".tgz"))
+            print(name, "from run", a["workflow_run"]["id"], a["created_at"], "added", n)
+        return
+    raise SystemExit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
