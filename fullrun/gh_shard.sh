@@ -80,6 +80,43 @@ rc=$?
 after=$(find $CACHE -name '*.json' | wc -l)
 echo "exit $rc; cache files $before -> $after"
 tar -czf $W/cache.tgz -C $CACHE .
+# summary for the job log (read-only): helper replies per helper AI, and every failed solver answer by
+# cause, so a failure can be traced from the log alone (the run's own logs are only in the artifact)
+python - $OUT <<'PY' || true
+import collections, glob, json, sys
+runs = sorted(glob.glob(sys.argv[1] + "/*/"))
+if not runs:
+    sys.exit()
+run = runs[-1]
+for f in sorted(glob.glob(run + "assistant/*.jsonl")):
+    rows = [json.loads(l) for l in open(f)]
+    wait = sum(1 for r in rows if not r["ok"] and (r.get("deferred") or any(
+        str(x).startswith("api:") or "all routes failed" in str(x) for x in r.get("failures", []))))
+    ok = sum(r["ok"] for r in rows)
+    print(f"helper {rows[0]['assistant'] if rows else f}: {len(rows)} items, {ok} usable, "
+          f"{len(rows) - ok - wait} failed the registered checks, {wait} not available yet")
+try:
+    trials = [json.loads(l) for l in open(run + "raw/trials.jsonl")]
+except FileNotFoundError:
+    print("solver answers: run stopped before the end of its trials (time limit or pause)"); sys.exit()
+bad = [t for t in trials if t["status"] != "ok"]
+print(f"solver answers: {len(trials)} trials, {len(trials) - len(bad)} answered, {len(bad)} failed")
+for (mode, fam, err), n in collections.Counter(
+        (t["mode"], t.get("family"), (t.get("error") or t["status"])[:160]) for t in bad).most_common(12):
+    print(f"  failed {n}x  mode={mode} family={fam}  {err}")
+# the underlying cause of each failed call (the trial only keeps "gave up after N tries")
+solvers = {t["solver"] for t in trials}
+calls = collections.Counter()
+try:
+    for l in open(run + "logs/llm_calls.jsonl"):
+        c = json.loads(l)
+        if c.get("status") not in ("ok", None) and c.get("alias") in solvers:
+            calls[(c["alias"], c["status"], str(c.get("error"))[:160])] += 1
+except FileNotFoundError:
+    pass
+for (alias, status, err), n in calls.most_common(12):
+    print(f"  call {status} {n}x  {alias}  {err}")
+PY
 # done = finished cleanly, every assistant reply was available (no failed/deferred assistant rows)
 # AND no solver answer failed (a failed answer is not cached, so it has to be asked again)
 st=partial
