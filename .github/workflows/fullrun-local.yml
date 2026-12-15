@@ -1,0 +1,136 @@
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
+# ORCID: https://orcid.org/0009-0008-5261-043X
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md).
+#
+# Confirmatory run, cache-filling part (deviation R1, fullrun/DEVIATIONS_RUN.md): the local models.
+# One ROUND = one job per unfinished local model (Ollama on the runner's CPU, no request leaves the
+# runner), AT MOST 6 AT A TIME (the author's choice of 15 Dec 2026: GitHub's free machines are meant for
+# building, testing and publishing a repository's software, so the study keeps its load modest).
+# Only one round runs at a time. A job restores its model's answer cache from the saved artifacts, runs
+# the registered 'full' profile for that model for up to ~5.5 h and saves the cache again. When a round
+# ends, the next round is queued if any job made progress or ran out of time. A model is finished when
+# every helper reply was there and no answer failed. A finished helper AI (fullrun.yml) also starts a round.
+# The largest model (fullrun/GPU_SHARDS) runs on a Kaggle GPU instead (fullrun/kaggle_shard.py).
+# Nothing here changes what a model sees: same frozen code, items, seed, prompts and decoding.
+name: fullrun (local models)
+on:
+  schedule:
+    - cron: "47 5,17 * * *"   # backup only; rounds queue themselves
+  workflow_dispatch:
+    inputs:
+      shards:
+        description: "comma-separated local model names (empty = all unfinished)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+  actions: write   # read artifacts, prune superseded cache copies, queue the next round
+concurrency:
+  group: fullrun-local   # one round at a time; a newer request waits for the running round
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WANT: ${{ inputs.shards }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, subprocess, yaml
+          c = yaml.safe_load(open("configs/study.yaml"))
+          gpu = set(open("fullrun/GPU_SHARDS").read().split())   # run on Kaggle GPUs instead
+          local = [s["alias"] for s in c["solvers"] if s["alias"] not in gpu and
+                   (s["provider"] == "ollama" or s.get("fallback_provider") == "ollama")]
+          want = [x for x in os.environ.get("WANT", "").split(",") if x in local] if os.environ.get("WANT") else local
+          todo = [s for s in want if subprocess.run(["python3", "fullrun/gh_cache.py", "has", f"done-{s}"]).returncode]
+          print("shards=" + json.dumps(todo or ["none"]))
+          PY
+          cat "$GITHUB_OUTPUT"
+  shard:
+    needs: plan
+    if: needs.plan.outputs.shards != '["none"]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    concurrency:
+      group: fullrun-${{ matrix.shard }}   # never two turns of one model at once
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt && pip install -q -e .
+      - name: Fill the answer cache
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUDGET_MIN: "335"
+        run: bash fullrun/gh_shard.sh "${{ matrix.shard }}"
+      - name: Pack what was collected (also after a cancel or failure, so no answer is lost)
+        if: always() && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
+        run: tar -czf .fullrun/cache.tgz -C .fullrun/cache .
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('.fullrun/cache.tgz') != ''
+        with:
+          name: cache-${{ matrix.shard }}
+          path: .fullrun/cache.tgz
+          retention-days: 90
+          compression-level: 0
+      - name: Prune superseded cache copies (keep newest 3)
+        if: hashFiles('.fullrun/cache.tgz') != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python fullrun/gh_cache.py prune "cache-${{ matrix.shard }}" --keep 3 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: runlog-${{ matrix.shard }}-${{ github.run_id }}
+          path: |
+            .fullrun/runs/*/manifest.json
+            .fullrun/runs/*/logs/
+            .fullrun/runs/*/assistant/
+            .fullrun/shard.yaml
+            .fullrun/ollama.log
+          retention-days: 90
+          if-no-files-found: ignore
+      - id: st
+        run: echo "status=$(cat .fullrun/status 2>/dev/null || echo error)" >> "$GITHUB_OUTPUT"
+      - if: steps.st.outputs.status == 'done'
+        uses: actions/upload-artifact@v4
+        with:
+          name: done-${{ matrix.shard }}
+          path: .fullrun/status
+          retention-days: 90
+      - uses: actions/upload-artifact@v4   # read by next-round below
+        if: always() && hashFiles('.fullrun/chain') != ''
+        with:
+          name: turn-${{ matrix.shard }}
+          path: .fullrun/chain
+          retention-days: 7
+  next-round:
+    needs: [plan, shard]
+    if: ${{ !cancelled() && needs.plan.outputs.shards != '["none"]' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true   # no turn file at all = nobody wants another turn
+        with:
+          pattern: turn-*
+          path: turns
+      - name: Queue the next round if any model made progress or ran out of time
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          n=$(cat turns/*/chain 2>/dev/null | grep -c '^yes' || true)
+          echo "models that want another turn: $n"
+          if [ "${n:-0}" -gt 0 ]; then gh workflow run fullrun-local.yml -R "$GITHUB_REPOSITORY" --ref main; fi

@@ -21,8 +21,9 @@ copied into `DEVIATIONS.md` at the next re-freeze, and reported in the results p
   Google (Gemma 4 31B and 26B). They are called from the author's cloud workspace, and later from a GitHub Actions job
   that holds the same keys as repository secrets. Groq's free tier was cut to 100 requests a day per model per
   account, so this part takes about 6 weeks. The author chose to stay free (14 Dec 2026).
-- The Ollama models run on free GitHub Actions runners (4 CPU cores, `.github/workflows/fullrun.yml`, one job per
-  model, about 5.5 hours per turn, the answer cache kept as workflow artifacts; see the 15 Dec update below).
+- The Ollama models run on free GitHub Actions runners (4 CPU cores, `.github/workflows/fullrun-local.yml`, one job per
+  model, at most 6 at a time, about 5.5 hours per turn, the answer cache kept as workflow artifacts; see the 15 Dec
+  update below).
   mistral-nemo-12b runs here through its registered Ollama fallback.
 - The largest model, mistral-small-24b (registered Ollama fallback), runs on a free Kaggle notebook with
   2 × NVIDIA T4 GPUs (`fullrun/kaggle_shard.py`), because it does not fit a runner's memory.
@@ -74,3 +75,10 @@ It collected only 51 answers in 5.5 hours. Since 15 Dec 2026 the jobs are split 
   also sent the GitHub token to the file storage, which refused it), so it started again from the beginning.
   Nothing was lost or changed, only runner time. When answers are restored, the newest saved copy wins and older
   copies only add answers it lacks. If a restore fails now, the job stops instead of redoing old work.
+- **Load on GitHub (the author's choice, 15 Dec 2026):** GitHub's terms say its free machines are meant for building,
+  testing and publishing a repository's software, and heavy nonstop use for anything else can get jobs stopped or
+  Actions restricted on the account. Running the study there is a grey area, so the author chose a modest load: the
+  local models run in rounds of **at most 6 jobs at a time** (`fullrun-local.yml`, one round at a time; a new round
+  starts when a round ends with progress), and the three light API jobs have their own workflow (`fullrun.yml`).
+  The local models then take about 2 to 3 weeks, still well inside the 6 weeks the API models need.
+- A job that is cancelled or fails after its run started still saves the answers it collected.

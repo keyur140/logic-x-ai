@@ -12,9 +12,11 @@
 #         = api-solvers             every API-hosted solver (Groq, Google) side by side on their free APIs;
 #                                   helper replies are read from the cache only
 #         = <solver alias>          a local solver in Ollama on the runner's CPU; no request leaves the runner
-# Restores the cache from the newest artifacts, runs until done or the time budget ends, then
+# Used by .github/workflows/fullrun.yml (API parts) and fullrun-local.yml (local models, at most 6 at once).
+# Restores the cache from the saved artifacts, runs until done or the time budget ends, then
 # leaves .fullrun/cache.tgz (the whole cache) for upload. Writes .fullrun/status (done|partial|skip)
-# and .fullrun/chain (yes when another turn should follow at once).
+# and .fullrun/chain (yes when another turn should follow). .fullrun/started marks that the run began,
+# so the workflow can still save what was collected if the job is cancelled or fails.
 set -uo pipefail
 ALIAS="$1"; BUDGET="${BUDGET_MIN:-320}"
 W=.fullrun; mkdir -p $W; CACHE=$W/cache; OUT=$W/runs
@@ -75,6 +77,7 @@ PY
     export HTTPS_PROXY=http://127.0.0.1:9 HTTP_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost ;;
 esac
 before=$(find $CACHE -name '*.json' | wc -l)
+touch $W/started
 timeout "${BUDGET}m" python -m logicxai run --profile full --config $W/shard.yaml --cache $CACHE --out $OUT   --run-id "fill-$ALIAS-${GITHUB_RUN_ID:-local}" $EXTRA
 rc=$?
 after=$(find $CACHE -name '*.json' | wc -l)
