@@ -5,16 +5,16 @@
 ## In one paragraph
 The registered study asks 28 open AI models about 213,000 questions (about 238,000 were planned; see Progress). **Nothing about the study itself changed.** The code is frozen (`MATCHES_FREEZE`), and the puzzles, seed (20261026), prompts and settings are all the same. Only *where* the models run changed. That is logged as deviation R1 in [`fullrun/DEVIATIONS_RUN.md`](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md). Cost: **USD 0**.
 
-## Progress (21 December 2026)
-About 80% of all answers are in.
+## Progress (22 December 2026)
+About 82% of all answers are in.
 
 | Part | Status |
 |---|---|
 | Helper AI gpt-oss-120b (main) | Finished on 17 Dec: 558 of 564 replies passed the registered checks |
 | Helper AI Gemma 4 31B (replication) | Finished on 18 Dec: 279 of 564 replies passed (all 240 easy maths and creative ones, 38 of 300 hard puzzles, 1 of 24 catch items) |
 | mistral-small-24b (Kaggle GPU) | Finished on 19 Dec: all 7,621 questions answered |
-| 23 local models on GitHub | 11 finished. 2 more are complete except for 15 answers that Ollama always cuts off. The other 10 are between about 45% and 91% |
-| 4 API models | 37% together. They set the pace |
+| 23 local models on GitHub | 11 finished. 2 more are complete except for 12 answers that Ollama cuts off, because the model repeats itself without end. The other 10 are between about 44% and 95% |
+| 4 API models | 38% together. They set the pace |
 
 **What this means for the Gemma replication.** The registered rule leaves out a helper reply that fails its checks on all 6 tries, for that helper only. The main helper is not affected, and it decides the main hypotheses (H1 and H4) as planned. Repeating H2 (easy maths) with Gemma works in full. Repeating H1 and H4 with Gemma rests on very few puzzles, so that part will be weak and carries the registered caution label. Because questions that need a missing reply are skipped, each model answers 7,621 questions instead of 8,494. Details: [`fullrun/DEVIATIONS_RUN.md`](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md).
 
@@ -40,7 +40,7 @@ Only the two `assist-…` jobs ever call a helper AI, so each helper reply is ma
 3. The answer cache, every log line, and the fingerprint (digest) of every local model's weights are deposited with the results.
 
 ## Follow the progress
-- **GitHub:** [Actions → fullrun (API models)](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun.yml) and [Actions → fullrun (local models)](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun-local.yml). Each job is one model (or `assist-…` / `api-solvers`). A job is finished when it uploads `done-<job>`: every helper reply was there and no answer is still open.
+- **GitHub:** [Actions → fullrun (API models)](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun.yml) and [Actions → fullrun (local models)](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun-local.yml). Each job is one model (or `assist-…` / `api-solvers`). A job is finished when it uploads `done-<job>`: all question sets were loaded, every helper reply was there and no answer is still open.
 - **How to repeat it yourself:** [`REPRODUCE.md`](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md), step 5.
 
 ## Why it takes about 6 weeks

@@ -120,6 +120,8 @@ Where it runs:
 - mistral-small-24b: [`fullrun/kaggle_shard.py`](fullrun/kaggle_shard.py) on a free Kaggle T4 GPU, merged with
   [`fullrun/kaggle_collect.py`](fullrun/kaggle_collect.py). Complete since 19 Dec 2026; its 7,546 saved answers are in
   [`fullrun/seed/runs/`](fullrun/seed/runs).
+- Ollama version: 0.40.25 in every local job since 22 Dec 2026. Before that each turn installed the newest one
+  (0.40.22 to 0.40.25). Install it with `curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.25 sh`.
 - Machines with 16 GB of memory or less: start the server with `LLAMA_ARG_CACHE_RAM=0 ollama serve`. Otherwise it keeps
   up to 8 GB of earlier prompts in memory, too much beside a 9-14B model. It changes no request.
 - Slow machines: `LOGICXAI_TIMEOUT=1800` lets the client wait up to 30 minutes for one answer (default 120 s). It
