@@ -111,8 +111,8 @@ Where it runs:
 - Free GitHub Actions runners, using [`fullrun/gh_shard.sh`](fullrun/gh_shard.sh) and
   [`fullrun/gh_cache.py`](fullrun/gh_cache.py):
   [`.github/workflows/fullrun.yml`](.github/workflows/fullrun.yml) runs `assist-gpt-oss-120b` and `assist-gemma-4-31b`
-  (helper replies, free APIs) and `api-solvers` (the four API solvers, free APIs); each queues its own next turn while
-  it makes progress. [`.github/workflows/fullrun-local.yml`](.github/workflows/fullrun-local.yml) runs one job per
+  (helper replies, free APIs) and `api-solvers` (the four API solvers, free APIs: it uses up the free daily limits,
+  stops, and is started again by the schedule). [`.github/workflows/fullrun-local.yml`](.github/workflows/fullrun-local.yml) runs one job per
   local model (Ollama on the runner's CPU) in rounds of at most 6 jobs at a time, in two lanes (`-f lane=small`:
   up to 4 jobs; `-f lane=big`: the 9-14B models in [`fullrun/BIG_SHARDS`](fullrun/BIG_SHARDS), up to 2 jobs). A turn
   runs in 4 parts of 80 minutes and saves the answer cache after each part.
@@ -120,6 +120,8 @@ Where it runs:
 - mistral-small-24b: [`fullrun/kaggle_shard.py`](fullrun/kaggle_shard.py) on a free Kaggle T4 GPU, merged with
   [`fullrun/kaggle_collect.py`](fullrun/kaggle_collect.py). Complete since 19 Dec 2026; its 7,546 saved answers are in
   [`fullrun/seed/runs/`](fullrun/seed/runs).
+- Ollama version: 0.40.25 in every local job since 22 Dec 2026. Before that each turn installed the newest one
+  (0.40.22 to 0.40.25). Install it with `curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=0.40.25 sh`.
 - Machines with 16 GB of memory or less: start the server with `LLAMA_ARG_CACHE_RAM=0 ollama serve`. Otherwise it keeps
   up to 8 GB of earlier prompts in memory, too much beside a 9-14B model. It changes no request.
 - Slow machines: `LOGICXAI_TIMEOUT=1800` lets the client wait up to 30 minutes for one answer (default 120 s). It

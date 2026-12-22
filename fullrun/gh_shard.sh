@@ -21,6 +21,7 @@
 # each part. Part 2+ reuses the restored cache, starts Ollama afresh and runs only when the part before ran
 # out of time (it then leaves .fullrun/more).
 set -uo pipefail
+OLLAMA_VERSION=0.40.25   # the same Ollama for every local job; until 22 Dec 2026 each turn took the newest one
 ALIAS="$1"; BUDGET="${BUDGET_MIN:-320}"
 W=.fullrun; mkdir -p $W; CACHE=$W/cache; OUT=$W/runs
 PART="${PART:-1}"; rm -f $W/more
@@ -47,14 +48,31 @@ start_ollama() {  # start (or restart) the server and wait until it answers
   for _ in $(seq 60); do curl -fs http://127.0.0.1:11434/ > /dev/null && return 0; sleep 1; done
   echo "ollama did not start"; return 1
 }
-warm_benchmarks() {  # load the four benchmarks once (pinned revisions); the run then needs no Hugging Face access
-  python - <<'PY'
-import yaml
+# Get the four benchmarks (pinned revisions) before the run, which then needs no Hugging Face access. Try 0 only
+# looks on this machine (part 2+ finds part 1's copy). Hugging Face sometimes refuses a shared runner for a while
+# (HTTP 429), so part 1 tries three times. If it still refuses, the run asks only the other questions, and the
+# finished check below keeps the model open until a later turn has asked the missing ones. The time spent here
+# is taken off the turn's time budget, so a job never runs longer than planned.
+warm_benchmarks() {
+  local t off t0=$SECONDS tries="0 1"; [ "$PART" != 1 ] || tries="0 1 2 3"
+  for t in $tries; do
+    off=0; [ $t != 0 ] || off=1
+    [ $t -lt 2 ] || sleep "${HF_WAIT:-150}"
+    HF_HUB_OFFLINE=$off HF_DATASETS_OFFLINE=$off python - $t <<'PY' && break
+import sys, yaml
 from logicxai.benchmarks import load_benchmark
-c = yaml.safe_load(open("configs/study.yaml"))
+c, bad = yaml.safe_load(open("configs/study.yaml")), []
 for name, n in c["profiles"]["full"]["benchmarks"].items():
-    print(name, len(load_benchmark(name, n, int(c["study"]["seed"]), c["benchmark_revisions"][name])))
+    try:
+        print("benchmark", name, len(load_benchmark(name, n, int(c["study"]["seed"]), c["benchmark_revisions"][name])))
+    except Exception as e:
+        bad.append(name)
+        if sys.argv[1] != "0":
+            print("benchmark", name, "not loaded:", type(e).__name__, str(e)[:160])
+sys.exit(1 if bad else 0)
 PY
+  done
+  BUDGET=$((BUDGET - (SECONDS - t0) / 60))
   export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
 }
 case "$ALIAS" in
@@ -70,7 +88,13 @@ case "$ALIAS" in
     STUB=$!; trap 'kill $STUB 2>/dev/null' EXIT
     export OLLAMA_BASE_URL=http://127.0.0.1:18999
     unset MISTRAL_API_KEY || true
-    EXTRA="--until-done --wait-minutes 30" ;;
+    warm_benchmarks
+    # Groq's free daily limit gives back one request every 14.4 minutes per key and model, and saves up to 100.
+    # So this turn does not wait for single requests (that kept a machine busy all day, and one key stayed full
+    # while the run waited for the other): it uses up what both keys have saved, stops, and the schedule in
+    # fullrun.yml starts the next turn. Only the waiting changes, no request.
+    export LOGICXAI_MAX_CAP_WAIT=0
+    EXTRA="" ;;
   *)
     python fullrun/make_shard_config.py $W/shard.yaml --solvers "$ALIAS"
     # local shards never call an API: placeholder keys only let cached assistant replies be read
@@ -82,7 +106,7 @@ case "$ALIAS" in
     export GROQ_API_KEY=cache-only GOOGLE_API_KEY=cache-only LOGICXAI_MAX_RETRIES=$TRIES LOGICXAI_TIMEOUT=1800
     unset MISTRAL_API_KEY GROQ_API_KEY_2 GROQ_API_KEY_3 || true
     if [ "$PART" = 1 ]; then
-    curl -fsSL https://ollama.com/download/ollama-linux-amd64.tar.zst | zstd -d | tar -x -C $HOME \
+    curl -fsSL "https://ollama.com/download/ollama-linux-amd64.tar.zst?version=$OLLAMA_VERSION" | zstd -d | tar -x -C $HOME \
       --exclude='lib/ollama/cuda*' --exclude='lib/ollama/rocm*' --exclude='lib/ollama/vulkan*'
     fi
     start_ollama || exit 1
@@ -162,7 +186,8 @@ except FileNotFoundError:
 for (alias, status, err), n in calls.most_common(12):
     print(f"  call {status} {n}x  {alias}  {err}")
 PY
-# done = finished cleanly, every assistant reply was available (no failed/deferred assistant rows)
+# done = finished cleanly, all question sets were loaded in full (the frozen code goes on without a benchmark
+# that Hugging Face refuses), every assistant reply was available (no failed/deferred assistant rows)
 # AND no solver answer is still open. A failed answer is not cached, so it has to be asked again. The one
 # exception: Ollama stops a model that repeats the same token without end ("token repeat limit") and returns
 # an error instead of a text. At temperature 0 with a fixed seed that happens on every try, so after the
@@ -170,10 +195,15 @@ PY
 # API-level failure (preregistration 3.5 and 5.4, gate G3).
 st=partial
 if [ $rc -eq 0 ]; then
-  python - $RUN <<'PY' && st=done
-import collections, glob, json, sys
+  python - $RUN $W/shard.yaml <<'PY' && st=done
+import collections, glob, json, sys, yaml
 run = sys.argv[1] + "/"
 m = json.load(open(run + "manifest.json"))
+prof = yaml.safe_load(open(sys.argv[2]))["profiles"]["full"]
+have = (m.get("stages", {}).get("items") or {}).get("counts", {})
+short = sorted(f for f, n in {**prof["items"], **prof["benchmarks"]}.items() if have.get(f) != n) if m["solvers"] else []
+if short:
+    print("question sets not loaded in this turn:", ", ".join(short), "- not finished")
 rows = [json.loads(l) for f in glob.glob(run + "assistant/*.jsonl") for l in open(f)]
 miss = sum(1 for r in rows if not r["ok"] and (r.get("deferred") or any(str(x).startswith("api:") or "all routes failed" in str(x) for x in r.get("failures", []))))
 err = (m.get("stages", {}).get("trials") or {}).get("api_errors", 0)
@@ -193,12 +223,13 @@ loops = {k: n for k, n in loops.items() if k not in good}
 final = bool(loops) and not (other - good) and min(loops.values()) >= 6
 print("assistant rows:", len(rows), "not yet available:", miss, "| solver answers that failed:", err,
       f"({len(loops)} questions stopped by Ollama's token repeat limit on all of {min(loops.values())}+ tries: final)" if final else "")
-sys.exit(0 if rows and miss == 0 and (err == 0 or final) and m.get("status") != "paused_daily_limit" else 1)
+sys.exit(0 if rows and miss == 0 and not short and (err == 0 or final) and m.get("status") != "paused_daily_limit" else 1)
 PY
 fi
 echo $st > $W/status; echo "status: $st"
-# another turn at once only if this one made progress or ran out of time (never spin on a stuck shard)
-if [ "$st" = partial ] && { [ "$after" -gt "$before" ] || [ $rc -eq 124 ]; }; then echo yes > $W/chain; else echo no > $W/chain; fi
+# another turn at once only if this one made progress or ran out of time (never spin on a stuck shard), and not
+# when it stopped because the free daily limits are used up (exit code 3; the schedule starts the next turn)
+if [ "$st" = partial ] && [ $rc -ne 3 ] && { [ "$after" -gt "$before" ] || [ $rc -eq 124 ]; }; then echo yes > $W/chain; else echo no > $W/chain; fi
 # a later part of the same job only when this part ran out of time
 if [ "$st" = partial ] && [ $rc -eq 124 ]; then touch $W/more; fi
 # assist-* shard: once every reply of its helper AI exists, print them once into this job's log (between

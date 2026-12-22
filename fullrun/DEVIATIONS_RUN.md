@@ -91,7 +91,7 @@ It collected only 51 answers in 5.5 hours. Since 15 Dec 2026 the jobs are split 
   own lane of up to 2 jobs, beside a lane of up to 4 jobs for the smaller models (still at most 6 at once), so a
   round of small models no longer waits for the slowest big model. Requests, decoding and models are unchanged.
 
-### R1 update (21 Dec 2026): helper replies, answers Ollama cannot give, and runtime fixes
+### R1 update (21 and 22 Dec 2026): helper replies, answers Ollama cuts off, and runtime fixes
 
 No solver scores had been looked at when this was written.
 
@@ -110,14 +110,18 @@ A scripted reply that fails its checks on all 6 tries is left out for that helpe
 - Effect: the primary helper decides H1 and H4 as registered and is not affected. The Gemma replication of H2 (easy
   maths) is complete. The Gemma replication of H1 and H4 rests on very few items, carries the registered G5 caution, and
   can hardly confirm or contradict the main result.
+- Decision (the author, 22 Dec 2026, before any solver score was looked at): keep the registered plan. No third helper
+  is added and no helper reply is asked again.
 - Each solver is asked 7,621 questions instead of the planned 8,494: (558 + 279) x 3 modes with a helper, plus 5,110 alone.
 
-**Answers Ollama cannot give.** Ollama stops a model that repeats one token without end and returns the error
-"prediction aborted, token repeat limit reached" instead of a text. Temperature is 0 and the seed is fixed, so this
-happens on every try: smollm2-360m lost the same 9 answers in all 10 of its turns, gemma2-2b the same 6 in all 6 turns
-that reached them. After the registered 6 tries such an answer now counts as final. It stays missing and the registered
-code counts it as an API-level failure (gate G3 allows up to 10%; here it is about 0.1%). Before this rule, these two
-models could never be marked as finished. Any other kind of failure still keeps a model open.
+**Answers Ollama cuts off.** Ollama stops a model that repeats one token without end and returns the error
+"prediction aborted, token repeat limit reached" instead of a text. Temperature is 0 and the seed is fixed, so asking
+again normally ends the same way: smollm2-360m lost the same 9 answers in all 11 of its turns, and gemma2-2b the same 6
+in six turns. In gemma2-2b's next turn (22 Dec) 3 of those 6 came through, most likely because Ollama had updated itself
+in between. So 12 answers are missing now. From this change on, such an answer is final after the registered 6 tries in
+one turn. It stays missing and the registered code counts it as an API-level failure (gate G3 allows up to 10%; here it
+is about 0.1% of a model's questions). Without this rule, these two models could never be marked as finished. Any other
+kind of failure still keeps a model open.
 
 **Runtime only (no request, model or decoding setting changed):**
 - **Why runners were lost: now found.** Ollama's model server keeps earlier prompts in memory for reuse, up to 8,192 MiB
@@ -134,8 +138,24 @@ models could never be marked as finished. Any other kind of failure still keeps 
   every missing reply would have been waited for in vain.)
 - The check for "finished" read the folder of a turn's first part instead of its last (since 15 Dec, evening). A model
   that finished in a later part needed one more short turn to be marked. No answer was affected.
-- The job log now shows the Ollama version, the SHA-256 digest of the weights, and how many answers are saved. Ollama is
-  not pinned and updates itself (0.40.22 on 15 Dec, 0.40.24 on 19 Dec on Kaggle).
+- **One Ollama version from now on.** Every turn used to install the newest Ollama (0.40.22 on 15 Dec, 0.40.24 on 19 Dec,
+  0.40.25 on 21 Dec), and a new version can change a text slightly. From this change on every local job uses 0.40.25.
+  The job log now shows the version, the SHA-256 digest of the weights, and how many answers are saved.
+- **Question sets that could not be loaded.** Every job loads the four public benchmarks from Hugging Face (pinned
+  revisions). On 22 Dec Hugging Face refused one job (llama3.1-8b, HTTP 429 "too many requests"). The frozen code then
+  goes on without the benchmarks, so that turn asked only its other questions, and the benchmark questions stay open
+  for a later turn. The check for "finished" did not look at this, so in the worst case a model could have been marked
+  as finished without its benchmark questions. That never happened: in the logs of all jobs this refusal appears only
+  once, and each of the 11 models marked as finished had all 7,621 questions asked and answered in its last turn. (Jobs
+  that lost their runner left no log, but such a job cannot mark a model as finished.) Now a model only counts as
+  finished when all 11 question sets were loaded in full, a job asks Hugging Face again before it goes on without
+  them, and later parts of a job reuse the copy of the first part.
+- **The free daily limit of Groq is now used in full.** Groq gives back one request every 14.4 minutes per key and model
+  and saves up to 100. Until now the API job ran all day and waited for single requests, and all its workers could wait
+  for the same key while the other key stayed full. A look at the limits on 22 Dec showed 95 and 99 of 100 requests
+  unused on one key for two of the three Groq models; the job got about 480 answers a day instead of the possible 600.
+  Now a turn uses up what both keys have saved, stops, and the schedule starts the next turn (GitHub starts it 3 or 4
+  times a day). This also frees a GitHub machine for about 22 hours a day. Tested with a stand-in for the Groq API.
 - The lane of the 9-14B models has its own backup schedule.
 - mistral-small-24b is complete: three Kaggle sessions (15, 15 and 19 Dec), 7,546 saved answers for all 7,621 questions
   (75 questions share a request with another one), 0 failures. The files are in `fullrun/seed/runs/`.
