@@ -9,7 +9,7 @@
 #   api-solvers      the Groq and Google solvers side by side (helper replies read from the cache only)
 # A job restores its answer cache from the saved artifacts, runs the registered 'full' profile for its
 # part for up to ~5.5 h, saves the cache again, and queues its own next turn while it makes progress.
-# A part is finished when every helper reply was there and no answer failed. When a helper AI is
+# A part is finished when every helper reply was there and no answer is still open (fullrun/gh_shard.sh). When a helper AI is
 # finished, the API solvers and a new round of the local models (fullrun-local.yml) are started.
 # The local models run in fullrun-local.yml, at most 6 jobs at a time (the author's choice, 15 Dec 2026),
 # in two lanes: small models (up to 4 jobs) and the 9-14B models (up to 2 jobs).

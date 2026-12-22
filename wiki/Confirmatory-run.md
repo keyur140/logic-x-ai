@@ -3,7 +3,22 @@
 *Started 15 December 2026. This page shows where the registered study is running and how to follow it.*
 
 ## In one paragraph
-The registered study asks 28 open AI models about 239,000 questions. **Nothing about the study itself changed.** The code is frozen (`MATCHES_FREEZE`), and the puzzles, seed (20261026), prompts and settings are all the same. Only *where* the models run changed. That is logged as deviation R1 in [`fullrun/DEVIATIONS_RUN.md`](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md). Cost: **USD 0**.
+The registered study asks 28 open AI models about 213,000 questions (about 238,000 were planned; see Progress). **Nothing about the study itself changed.** The code is frozen (`MATCHES_FREEZE`), and the puzzles, seed (20261026), prompts and settings are all the same. Only *where* the models run changed. That is logged as deviation R1 in [`fullrun/DEVIATIONS_RUN.md`](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md). Cost: **USD 0**.
+
+## Progress (21 December 2026)
+About 80% of all answers are in.
+
+| Part | Status |
+|---|---|
+| Helper AI gpt-oss-120b (main) | Finished on 17 Dec: 558 of 564 replies passed the registered checks |
+| Helper AI Gemma 4 31B (replication) | Finished on 18 Dec: 279 of 564 replies passed (all 240 easy maths and creative ones, 38 of 300 hard puzzles, 1 of 24 catch items) |
+| mistral-small-24b (Kaggle GPU) | Finished on 19 Dec: all 7,621 questions answered |
+| 23 local models on GitHub | 11 finished. 2 more are complete except for 15 answers that Ollama always cuts off. The other 10 are between about 45% and 91% |
+| 4 API models | 37% together. They set the pace |
+
+**What this means for the Gemma replication.** The registered rule leaves out a helper reply that fails its checks on all 6 tries, for that helper only. The main helper is not affected, and it decides the main hypotheses (H1 and H4) as planned. Repeating H2 (easy maths) with Gemma works in full. Repeating H1 and H4 with Gemma rests on very few puzzles, so that part will be weak and carries the registered caution label. Because questions that need a missing reply are skipped, each model answers 7,621 questions instead of 8,494. Details: [`fullrun/DEVIATIONS_RUN.md`](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md).
+
+**A fix along the way.** The 9-14B models used to run out of memory. The cause: Ollama keeps up to 8 GB of earlier prompts in memory to save time. That is now switched off, and a test gave identical answers with and without it.
 
 ## Where each part runs
 | Part | Models | Where | Limit |
@@ -17,7 +32,7 @@ Both Mistral models use their registered Ollama fallback everywhere. The Mistral
 
 Only the two `assist-…` jobs ever call a helper AI, so each helper reply is made exactly once. Every other job reads the helper replies from the saved answers. When a helper AI has all its replies, every unfinished job is started again so it can use them. (This split was made on 15 Dec 2026, after the first round showed that one job for all API work let the Groq daily limit block everything behind it.)
 
-**Why at most 6 local jobs at a time:** GitHub's free machines are meant for building, testing and publishing a repository's software. Heavy nonstop use for anything else can get jobs stopped or Actions restricted on an account, and running a study there is a grey area. So the author chose a modest load (15 Dec 2026). The small models (up to 4 jobs) and the 9-14B models (up to 2 jobs) run in separate lanes, so the slow ones never hold up the rest, and each job saves its answers every 80 minutes, so a lost machine loses little. The local models still finish in about 2 to 3 weeks, well before the API models.
+**Why at most 6 local jobs at a time:** GitHub's free machines are meant for building, testing and publishing a repository's software. Heavy nonstop use for anything else can get jobs stopped or Actions restricted on an account, and running a study there is a grey area. So the author chose a modest load (15 Dec 2026). The small models (up to 4 jobs) and the 9-14B models (up to 2 jobs) run in separate lanes, so the slow ones never hold up the rest, and each job saves its answers every 80 minutes, so a lost machine loses little. The local models should finish in early January 2027, well before the API models.
 
 ## How the answers come together
 1. Each machine runs the registered `full` profile for its own models. Every answer is saved in an **answer cache**: one file per question, named by the SHA-256 of the exact request.
@@ -25,11 +40,11 @@ Only the two `assist-…` jobs ever call a helper AI, so each helper reply is ma
 3. The answer cache, every log line, and the fingerprint (digest) of every local model's weights are deposited with the results.
 
 ## Follow the progress
-- **GitHub:** [Actions → fullrun (API models)](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun.yml) and [Actions → fullrun (local models)](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun-local.yml). Each job is one model (or `assist-…` / `api-solvers`). A job is finished when it uploads `done-<job>`: every helper reply was there and no answer failed.
+- **GitHub:** [Actions → fullrun (API models)](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun.yml) and [Actions → fullrun (local models)](https://github.com/keyur140/logic-x-ai/actions/workflows/fullrun-local.yml). Each job is one model (or `assist-…` / `api-solvers`). A job is finished when it uploads `done-<job>`: every helper reply was there and no answer is still open.
 - **How to repeat it yourself:** [`REPRODUCE.md`](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md), step 5.
 
 ## Why it takes about 6 weeks
-In December 2026, Groq cut its free tier to 100 requests a day per model per account. In November it was about 1,000. Each Groq model needs about 8,500 answers. The author chose to stay free and keep the registered models and providers exactly as they are, rather than pay or swap providers (decision of 15 Dec 2026). The local models should be finished in about 2 to 3 weeks (at most 6 jobs at a time), so the API part sets the pace. Expected finish: **late January 2027**.
+In December 2026, Groq cut its free tier to 100 requests a day per model per account. In November it was about 1,000. Each Groq model needs about 7,600 answers. The author chose to stay free and keep the registered models and providers exactly as they are, rather than pay or swap providers (decision of 15 Dec 2026). The local models should be finished in early January 2027 (at most 6 jobs at a time), so the API part sets the pace. Expected finish: **late January 2027**.
 
 ## What happens after
 1. Final run over the merged answers: results, figures, and an easy-language report PDF.
