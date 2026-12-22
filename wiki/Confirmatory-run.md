@@ -5,16 +5,17 @@
 ## In one paragraph
 The registered study asks 28 open AI models about 213,000 questions (about 238,000 were planned; see Progress). **Nothing about the study itself changed.** The code is frozen (`MATCHES_FREEZE`), and the puzzles, seed (20261026), prompts and settings are all the same. Only *where* the models run changed. That is logged as deviation R1 in [`fullrun/DEVIATIONS_RUN.md`](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md). Cost: **USD 0**.
 
-## Progress (22 December 2026)
-About 82% of all answers are in.
+## Progress
+**[Live progress](Live-progress)** shows how many answers every model has saved. That page updates itself a few times a day. On 22 December 2026, 83% of all answers were in and 17 of the 28 models were complete.
 
-| Part | Status |
-|---|---|
-| Helper AI gpt-oss-120b (main) | Finished on 17 Dec: 558 of 564 replies passed the registered checks |
-| Helper AI Gemma 4 31B (replication) | Finished on 18 Dec: 279 of 564 replies passed (all 240 easy maths and creative ones, 38 of 300 hard puzzles, 1 of 24 catch items) |
-| mistral-small-24b (Kaggle GPU) | Finished on 19 Dec: all 7,621 questions answered |
-| 23 local models on GitHub | 11 finished. 2 more are complete except for 12 answers that Ollama cuts off, because the model repeats itself without end. The other 10 are between about 44% and 95% |
-| 4 API models | 38% together. They set the pace |
+Both helper AIs are finished:
+
+| Helper AI | Finished | Replies that passed the registered checks |
+|---|---|---|
+| gpt-oss-120b (main) | 17 Dec | 558 of 564 |
+| Gemma 4 31B (replication) | 18 Dec | 279 of 564 (all 240 easy maths and creative ones, 38 of 300 hard puzzles, 1 of 24 catch items) |
+
+**Answers that Ollama cuts off.** Two very small models sometimes repeat themselves without end, and Ollama then stops them. 11 of their 15,092 answers are missing for this reason (9 of smollm2-360m, 2 of gemma2-2b), even after the 6 registered tries. The final run asks for them once more.
 
 **What this means for the Gemma replication.** The registered rule leaves out a helper reply that fails its checks on all 6 tries, for that helper only. The main helper is not affected, and it decides the main hypotheses (H1 and H4) as planned. Repeating H2 (easy maths) with Gemma works in full. Repeating H1 and H4 with Gemma rests on very few puzzles, so that part will be weak and carries the registered caution label. The author decided on 22 December 2026, before any score was looked at, to keep this registered plan and not to add a third helper. Because questions that need a missing reply are skipped, each model answers 7,621 questions instead of 8,494. Details: [`fullrun/DEVIATIONS_RUN.md`](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md).
 
@@ -44,7 +45,7 @@ Only the two `assist-…` jobs ever call a helper AI, so each helper reply is ma
 - **How to repeat it yourself:** [`REPRODUCE.md`](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md), step 5.
 
 ## Why it takes about 6 weeks
-In December 2026, Groq cut its free tier to 100 requests a day per model per account. In November it was about 1,000. Each Groq model needs about 7,600 answers. Groq gives back one request every 14.4 minutes per model and account and saves up to 100, so the API job uses up what has been saved, stops, and starts again 3 or 4 times a day. The author chose to stay free and keep the registered models and providers exactly as they are, rather than pay or swap providers (decision of 15 Dec 2026). The local models should be finished in early January 2027 (at most 6 jobs at a time), so the API part sets the pace. Expected finish: **late January 2027**.
+In December 2026, Groq cut its free tier to 100 requests a day per model per account. In November it was about 1,000. Each Groq model needs about 7,600 answers. Groq gives back one request every 14.4 minutes per model and account and saves up to 100, so the API job uses up what has been saved, stops, and starts again 2 to 4 times a day. The author chose to stay free and keep the registered models and providers exactly as they are, rather than pay or swap providers (decision of 15 Dec 2026). The local models should be finished in early January 2027 (at most 6 jobs at a time), so the API part sets the pace. Expected finish: **late January 2027**. One model may need longer: on 22 December, qwen3.8-27b got only 100 instead of 200 requests a day. If that goes on, it is finished in late February 2027.
 
 ## What happens after
 1. Final run over the merged answers: results, figures, and an easy-language report PDF.

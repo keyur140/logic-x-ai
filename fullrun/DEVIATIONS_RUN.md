@@ -93,7 +93,9 @@ It collected only 51 answers in 5.5 hours. Since 15 Dec 2026 the jobs are split 
 
 ### R1 update (21 and 22 Dec 2026): helper replies, answers Ollama cuts off, and runtime fixes
 
-No solver scores had been looked at when this was written.
+No solver scores had been looked at when this was written. One line in the public job logs does say something about the
+answers: when a model has finished, it gives the number of its modes that the registered checks G2 and G3 leave out (a
+count, not a score). It was noticed on 22 Dec during a check of the logs. Nothing was changed because of it.
 
 **The registered rule for helper replies was applied; nothing was changed or re-asked.** Both helper AIs are finished.
 A scripted reply that fails its checks on all 6 tries is left out for that helper only (preregistration 5.4):
@@ -116,12 +118,13 @@ A scripted reply that fails its checks on all 6 tries is left out for that helpe
 
 **Answers Ollama cuts off.** Ollama stops a model that repeats one token without end and returns the error
 "prediction aborted, token repeat limit reached" instead of a text. Temperature is 0 and the seed is fixed, so asking
-again normally ends the same way: smollm2-360m lost the same 9 answers in all 11 of its turns, and gemma2-2b the same 6
-in six turns. In gemma2-2b's next turn (22 Dec) 3 of those 6 came through, most likely because Ollama had updated itself
-in between. So 12 answers are missing now. From this change on, such an answer is final after the registered 6 tries in
-one turn. It stays missing and the registered code counts it as an API-level failure (gate G3 allows up to 10%; here it
-is about 0.1% of a model's questions). Without this rule, these two models could never be marked as finished. Any other
-kind of failure still keeps a model open.
+again normally ends the same way: smollm2-360m lost the same 9 answers in all 12 of its turns, and gemma2-2b the same 6
+in six turns. But on 22 Dec, 3 of gemma2-2b's 6 came through in one turn, and a fourth in the next turn on its second
+try. So asking again helps now and then; why is not tested. **11 answers are missing now** (9 and 2). From this change
+on, a job stops asking after the registered 6 tries in one turn and marks the model as finished. The final run asks for
+these answers once more. What is still missing then stays missing, and the registered code counts it as an API-level
+failure (gate G3 allows up to 10%; here it is about 0.1% of a model's questions). Without this rule, these two models
+could never be marked as finished. Any other kind of failure still keeps a model open.
 
 **Runtime only (no request, model or decoding setting changed):**
 - **Why runners were lost: now found.** Ollama's model server keeps earlier prompts in memory for reuse, up to 8,192 MiB
@@ -154,8 +157,13 @@ kind of failure still keeps a model open.
   and saves up to 100. Until now the API job ran all day and waited for single requests, and all its workers could wait
   for the same key while the other key stayed full. A look at the limits on 22 Dec showed 95 and 99 of 100 requests
   unused on one key for two of the three Groq models; the job got about 480 answers a day instead of the possible 600.
-  Now a turn uses up what both keys have saved, stops, and the schedule starts the next turn (GitHub starts it 3 or 4
+  Now a turn uses up what both keys have saved, stops, and the schedule starts the next turn (GitHub starts it 2 to 4
   times a day). This also frees a GitHub machine for about 22 hours a day. Tested with a stand-in for the Groq API.
+  First day: the new job collected 270 answers in two short turns. On one of the two keys, the requests for qwen3.8-27b
+  were used up all day, but not by this study. So this model gets 100 answers a day instead of 200 for now, and may need
+  until late February 2027. That changes only how long the run takes.
+- **Live progress page.** The wiki page "Live progress" counts the saved answers of every model a few times a day
+  (`fullrun/progress.py`). It reads only the line with the number of answers from the public job logs, never an answer.
 - The lane of the 9-14B models has its own backup schedule.
 - mistral-small-24b is complete: three Kaggle sessions (15, 15 and 19 Dec), 7,546 saved answers for all 7,621 questions
   (75 questions share a request with another one), 0 failures. The files are in `fullrun/seed/runs/`.

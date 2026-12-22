@@ -11,6 +11,7 @@
 | 10 Dec | Reproducibility files added (REPRODUCE.md, SHA256SUMS.txt, automatic check). GitHub release v0.3.0 archived on Zenodo, DOI 10.5281/zenodo.25074008 |
 | 15 Dec | **Confirmatory run started**: free GitHub Actions runners (local models), a free Kaggle GPU (largest model) and the free Groq and Google APIs. Same frozen study; only where the models run changed (deviation R1). Later that day the GitHub jobs were split so a helper AI's daily limit no longer holds up the other models, and the local models were limited to 6 jobs at a time to keep the load on GitHub modest (R1 update). See [Confirmatory run (live)](Confirmatory-run) |
 | 17–19 Dec | Both helper AIs finished (17 and 18 Dec). The largest local model, mistral-small-24b, finished on the Kaggle GPU (19 Dec). See [Confirmatory run (live)](Confirmatory-run) |
+| 21–22 Dec | Runtime fixes only: memory, the check for "finished", and full use of the free daily limits. The questions, models and settings did not change. 17 of the 28 models are complete ([Live progress](Live-progress)) |
 | Late Jan 2027 (expected) | All answers in. Final run over the merged answers, then the results report, the confirmatory data with its own DOI, and the paper |
 
 Any change after the freeze is logged in `DEVIATIONS.md` with its reason.

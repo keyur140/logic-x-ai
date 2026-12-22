@@ -6,6 +6,7 @@
 - [Hypotheses and analysis](Hypotheses-and-analysis)
 - [How to run it](How-to-run-it)
 - [Confirmatory run (live)](Confirmatory-run)
+- [Live progress](Live-progress)
 - [Status and timeline](Status-and-timeline)
 - [Files guide](Files-guide)
 - [Impact and recognition](Impact-and-recognition)
