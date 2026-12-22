@@ -111,8 +111,8 @@ Where it runs:
 - Free GitHub Actions runners, using [`fullrun/gh_shard.sh`](fullrun/gh_shard.sh) and
   [`fullrun/gh_cache.py`](fullrun/gh_cache.py):
   [`.github/workflows/fullrun.yml`](.github/workflows/fullrun.yml) runs `assist-gpt-oss-120b` and `assist-gemma-4-31b`
-  (helper replies, free APIs) and `api-solvers` (the four API solvers, free APIs); each queues its own next turn while
-  it makes progress. [`.github/workflows/fullrun-local.yml`](.github/workflows/fullrun-local.yml) runs one job per
+  (helper replies, free APIs) and `api-solvers` (the four API solvers, free APIs: it uses up the free daily limits,
+  stops, and is started again by the schedule). [`.github/workflows/fullrun-local.yml`](.github/workflows/fullrun-local.yml) runs one job per
   local model (Ollama on the runner's CPU) in rounds of at most 6 jobs at a time, in two lanes (`-f lane=small`:
   up to 4 jobs; `-f lane=big`: the 9-14B models in [`fullrun/BIG_SHARDS`](fullrun/BIG_SHARDS), up to 2 jobs). A turn
   runs in 4 parts of 80 minutes and saves the answer cache after each part.

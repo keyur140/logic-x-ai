@@ -16,7 +16,7 @@ About 82% of all answers are in.
 | 23 local models on GitHub | 11 finished. 2 more are complete except for 12 answers that Ollama cuts off, because the model repeats itself without end. The other 10 are between about 44% and 95% |
 | 4 API models | 38% together. They set the pace |
 
-**What this means for the Gemma replication.** The registered rule leaves out a helper reply that fails its checks on all 6 tries, for that helper only. The main helper is not affected, and it decides the main hypotheses (H1 and H4) as planned. Repeating H2 (easy maths) with Gemma works in full. Repeating H1 and H4 with Gemma rests on very few puzzles, so that part will be weak and carries the registered caution label. Because questions that need a missing reply are skipped, each model answers 7,621 questions instead of 8,494. Details: [`fullrun/DEVIATIONS_RUN.md`](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md).
+**What this means for the Gemma replication.** The registered rule leaves out a helper reply that fails its checks on all 6 tries, for that helper only. The main helper is not affected, and it decides the main hypotheses (H1 and H4) as planned. Repeating H2 (easy maths) with Gemma works in full. Repeating H1 and H4 with Gemma rests on very few puzzles, so that part will be weak and carries the registered caution label. The author decided on 22 December 2026, before any score was looked at, to keep this registered plan and not to add a third helper. Because questions that need a missing reply are skipped, each model answers 7,621 questions instead of 8,494. Details: [`fullrun/DEVIATIONS_RUN.md`](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md).
 
 **A fix along the way.** The 9-14B models used to run out of memory. The cause: Ollama keeps up to 8 GB of earlier prompts in memory to save time. That is now switched off, and a test gave identical answers with and without it.
 
@@ -44,7 +44,7 @@ Only the two `assist-…` jobs ever call a helper AI, so each helper reply is ma
 - **How to repeat it yourself:** [`REPRODUCE.md`](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md), step 5.
 
 ## Why it takes about 6 weeks
-In December 2026, Groq cut its free tier to 100 requests a day per model per account. In November it was about 1,000. Each Groq model needs about 7,600 answers. The author chose to stay free and keep the registered models and providers exactly as they are, rather than pay or swap providers (decision of 15 Dec 2026). The local models should be finished in early January 2027 (at most 6 jobs at a time), so the API part sets the pace. Expected finish: **late January 2027**.
+In December 2026, Groq cut its free tier to 100 requests a day per model per account. In November it was about 1,000. Each Groq model needs about 7,600 answers. Groq gives back one request every 14.4 minutes per model and account and saves up to 100, so the API job uses up what has been saved, stops, and starts again 3 or 4 times a day. The author chose to stay free and keep the registered models and providers exactly as they are, rather than pay or swap providers (decision of 15 Dec 2026). The local models should be finished in early January 2027 (at most 6 jobs at a time), so the API part sets the pace. Expected finish: **late January 2027**.
 
 ## What happens after
 1. Final run over the merged answers: results, figures, and an easy-language report PDF.

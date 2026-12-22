@@ -110,6 +110,8 @@ A scripted reply that fails its checks on all 6 tries is left out for that helpe
 - Effect: the primary helper decides H1 and H4 as registered and is not affected. The Gemma replication of H2 (easy
   maths) is complete. The Gemma replication of H1 and H4 rests on very few items, carries the registered G5 caution, and
   can hardly confirm or contradict the main result.
+- Decision (the author, 22 Dec 2026, before any solver score was looked at): keep the registered plan. No third helper
+  is added and no helper reply is asked again.
 - Each solver is asked 7,621 questions instead of the planned 8,494: (558 + 279) x 3 modes with a helper, plus 5,110 alone.
 
 **Answers Ollama cuts off.** Ollama stops a model that repeats one token without end and returns the error
@@ -148,6 +150,12 @@ kind of failure still keeps a model open.
   that lost their runner left no log, but such a job cannot mark a model as finished.) Now a model only counts as
   finished when all 11 question sets were loaded in full, a job asks Hugging Face again before it goes on without
   them, and later parts of a job reuse the copy of the first part.
+- **The free daily limit of Groq is now used in full.** Groq gives back one request every 14.4 minutes per key and model
+  and saves up to 100. Until now the API job ran all day and waited for single requests, and all its workers could wait
+  for the same key while the other key stayed full. A look at the limits on 22 Dec showed 95 and 99 of 100 requests
+  unused on one key for two of the three Groq models; the job got about 480 answers a day instead of the possible 600.
+  Now a turn uses up what both keys have saved, stops, and the schedule starts the next turn (GitHub starts it 3 or 4
+  times a day). This also frees a GitHub machine for about 22 hours a day. Tested with a stand-in for the Groq API.
 - The lane of the 9-14B models has its own backup schedule.
 - mistral-small-24b is complete: three Kaggle sessions (15, 15 and 19 Dec), 7,546 saved answers for all 7,621 questions
   (75 questions share a request with another one), 0 failures. The files are in `fullrun/seed/runs/`.

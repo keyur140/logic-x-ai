@@ -89,7 +89,12 @@ case "$ALIAS" in
     export OLLAMA_BASE_URL=http://127.0.0.1:18999
     unset MISTRAL_API_KEY || true
     warm_benchmarks
-    EXTRA="--until-done --wait-minutes 30" ;;
+    # Groq's free daily limit gives back one request every 14.4 minutes per key and model, and saves up to 100.
+    # So this turn does not wait for single requests (that kept a machine busy all day, and one key stayed full
+    # while the run waited for the other): it uses up what both keys have saved, stops, and the schedule in
+    # fullrun.yml starts the next turn. Only the waiting changes, no request.
+    export LOGICXAI_MAX_CAP_WAIT=0
+    EXTRA="" ;;
   *)
     python fullrun/make_shard_config.py $W/shard.yaml --solvers "$ALIAS"
     # local shards never call an API: placeholder keys only let cached assistant replies be read
@@ -222,8 +227,9 @@ sys.exit(0 if rows and miss == 0 and not short and (err == 0 or final) and m.get
 PY
 fi
 echo $st > $W/status; echo "status: $st"
-# another turn at once only if this one made progress or ran out of time (never spin on a stuck shard)
-if [ "$st" = partial ] && { [ "$after" -gt "$before" ] || [ $rc -eq 124 ]; }; then echo yes > $W/chain; else echo no > $W/chain; fi
+# another turn at once only if this one made progress or ran out of time (never spin on a stuck shard), and not
+# when it stopped because the free daily limits are used up (exit code 3; the schedule starts the next turn)
+if [ "$st" = partial ] && [ $rc -ne 3 ] && { [ "$after" -gt "$before" ] || [ $rc -eq 124 ]; }; then echo yes > $W/chain; else echo no > $W/chain; fi
 # a later part of the same job only when this part ran out of time
 if [ "$st" = partial ] && [ $rc -eq 124 ]; then touch $W/more; fi
 # assist-* shard: once every reply of its helper AI exists, print them once into this job's log (between
