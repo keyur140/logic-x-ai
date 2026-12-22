@@ -118,7 +118,10 @@ Where it runs:
   runs in 4 parts of 80 minutes and saves the answer cache after each part.
   `bash fullrun/gh_shard.sh <job name>` runs one turn on any Linux machine.
 - mistral-small-24b: [`fullrun/kaggle_shard.py`](fullrun/kaggle_shard.py) on a free Kaggle T4 GPU, merged with
-  [`fullrun/kaggle_collect.py`](fullrun/kaggle_collect.py).
+  [`fullrun/kaggle_collect.py`](fullrun/kaggle_collect.py). Complete since 19 Dec 2026; its 7,546 saved answers are in
+  [`fullrun/seed/runs/`](fullrun/seed/runs).
+- Machines with 16 GB of memory or less: start the server with `LLAMA_ARG_CACHE_RAM=0 ollama serve`. Otherwise it keeps
+  up to 8 GB of earlier prompts in memory, too much beside a 9-14B model. It changes no request.
 - Slow machines: `LOGICXAI_TIMEOUT=1800` lets the client wait up to 30 minutes for one answer (default 120 s). It
   changes no request.
 

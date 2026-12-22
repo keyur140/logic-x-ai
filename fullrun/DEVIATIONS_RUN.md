@@ -90,3 +90,59 @@ It collected only 51 answers in 5.5 hours. Since 15 Dec 2026 the jobs are split 
   swap; the job log shows memory and disk every 10 minutes; and the 9-14B models (`fullrun/BIG_SHARDS`) run in their
   own lane of up to 2 jobs, beside a lane of up to 4 jobs for the smaller models (still at most 6 at once), so a
   round of small models no longer waits for the slowest big model. Requests, decoding and models are unchanged.
+
+### R1 update (21 Dec 2026): helper replies, answers Ollama cannot give, and runtime fixes
+
+No solver scores had been looked at when this was written.
+
+**The registered rule for helper replies was applied; nothing was changed or re-asked.** Both helper AIs are finished.
+A scripted reply that fails its checks on all 6 tries is left out for that helper only (preregistration 5.4):
+
+| Helper | Finished | Usable | Easy maths | Creative | Hard deduction | Catch | G4 | G5 (limit .65) |
+|---|---|---|---|---|---|---|---|---|
+| gpt-oss-120b (primary) | 17 Dec | 558 of 564 | 200 of 200 | 40 of 40 | 294 of 300 (142 planted, 152 clean) | 24 of 24 | pass | .61, pass |
+| Gemma 4 31B (replication) | 18 Dec | 279 of 564 | 200 of 200 | 40 of 40 | 38 of 300 (4 planted, 34 clean) | 1 of 24 | pass | .76, **fail** |
+
+- Why Gemma's replies failed (285 items, 1,710 tries): 989 were shorter than the registered 450 characters; 718 had no
+  final answer (713 of them were empty, because the hidden thinking used up the whole allowance of 5,120 tokens); 2 used
+  a leak word; 1 had the wrong number of steps. The re-pilot check of Gemma with the fixed reply shape (D13) had not
+  finished before the freeze, so this was not known in advance.
+- Effect: the primary helper decides H1 and H4 as registered and is not affected. The Gemma replication of H2 (easy
+  maths) is complete. The Gemma replication of H1 and H4 rests on very few items, carries the registered G5 caution, and
+  can hardly confirm or contradict the main result.
+- Each solver is asked 7,621 questions instead of the planned 8,494: (558 + 279) x 3 modes with a helper, plus 5,110 alone.
+
+**Answers Ollama cannot give.** Ollama stops a model that repeats one token without end and returns the error
+"prediction aborted, token repeat limit reached" instead of a text. Temperature is 0 and the seed is fixed, so this
+happens on every try: smollm2-360m lost the same 9 answers in all 10 of its turns, gemma2-2b the same 6 in all 6 turns
+that reached them. After the registered 6 tries such an answer now counts as final. It stays missing and the registered
+code counts it as an API-level failure (gate G3 allows up to 10%; here it is about 0.1%). Before this rule, these two
+models could never be marked as finished. Any other kind of failure still keeps a model open.
+
+**Runtime only (no request, model or decoding setting changed):**
+- **Why runners were lost: now found.** Ollama's model server keeps earlier prompts in memory for reuse, up to 8,192 MiB
+  by default (its own log says so). The memory logs of the local jobs show this growth, up to 8 GB in the first hours
+  and then flat. The 13-14B jobs reached 19 to 21 GB, more than a runner's 16 GB. The extra swap of 15 Dec let most of
+  them finish their turns, but phi4-14b still lost its runner on 20 and 21 Dec (the answers of its first 80 minutes
+  were saved). From this change on, the local jobs switch this memory off (`LLAMA_ARG_CACHE_RAM=0`) and start Ollama
+  afresh before each 80-minute part.
+- Test of that switch (real Ollama 0.40.25, 4 CPU cores, the study's own 'careful' questions in the same order):
+  47 of 47 answers were identical, character by character (35 of smollm2-360m and 12 of llama3.2-3b, 5,820 output
+  tokens). It also costs no time: 41% (on) and 40% (off) of the prompt tokens were reused with the first model, 44% and
+  44% with the second, because neighbouring questions share their beginning anyway.
+- Local jobs use the registered 6 tries per answer again. (They used 1 while helper replies were still missing, because
+  every missing reply would have been waited for in vain.)
+- The check for "finished" read the folder of a turn's first part instead of its last (since 15 Dec, evening). A model
+  that finished in a later part needed one more short turn to be marked. No answer was affected.
+- The job log now shows the Ollama version, the SHA-256 digest of the weights, and how many answers are saved. Ollama is
+  not pinned and updates itself (0.40.22 on 15 Dec, 0.40.24 on 19 Dec on Kaggle).
+- The lane of the 9-14B models has its own backup schedule.
+- mistral-small-24b is complete: three Kaggle sessions (15, 15 and 19 Dec), 7,546 saved answers for all 7,621 questions
+  (75 questions share a request with another one), 0 failures. The files are in `fullrun/seed/runs/`.
+- Fingerprints (SHA-256) of the two sets of helper replies that every solver reads, as printed in the job logs:
+  gpt-oss-120b `183a57b084ab1c67a33d3a259018c9c42da0e9780b90b4414f478b0db2d688b0` (722 files),
+  Gemma 4 31B `e613c9b559719ed2464f8d1609c1bbe3b76b5853c53b517421b2d1ac5c32f8d7` (2,037 files).
+
+**Clarification of the registration text.** The preregistration says 150 of the 300 hard-deduction items get a planted
+error. The registered code plants an error in half of each block of 25 items (4 levels x 3 answers = 12 blocks) and rounds
+12.5 down to 12, so 144 items are planted and 156 are clean. This is how the frozen code has always worked; nothing was changed.

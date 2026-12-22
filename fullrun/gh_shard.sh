@@ -18,23 +18,35 @@
 # and .fullrun/chain (yes when another turn should follow). .fullrun/started marks that the run began,
 # so the workflow can still save what was collected if the job is cancelled or fails.
 # PART (fullrun-local.yml): a local model's turn is run in parts, and the workflow saves the cache after
-# each part. Part 2+ reuses the restored cache and the running Ollama of part 1, and runs only when the
-# part before ran out of time (it then leaves .fullrun/more).
+# each part. Part 2+ reuses the restored cache, starts Ollama afresh and runs only when the part before ran
+# out of time (it then leaves .fullrun/more).
 set -uo pipefail
 ALIAS="$1"; BUDGET="${BUDGET_MIN:-320}"
 W=.fullrun; mkdir -p $W; CACHE=$W/cache; OUT=$W/runs
 PART="${PART:-1}"; rm -f $W/more
 python -m logicxai status | grep -q '"MATCHES_FREEZE"' || { echo "freeze does not match"; exit 1; }
 if python fullrun/gh_cache.py has "done-$ALIAS"; then echo skip > $W/status; echo "already done"; exit 0; fi
+ASSIST=$(python -c "import yaml; print(' '.join('cache-assist-' + a['alias'] for a in yaml.safe_load(open('configs/study.yaml'))['assistants']))")
 if [ "$PART" = 1 ]; then
 # newest seed answers (collected outside Actions) may sit on the working branch
 git fetch -q --depth 1 origin claude/project-thread-l0u4wo 2>/dev/null \
   && git checkout FETCH_HEAD -- fullrun/seed 2>/dev/null || true
 python fullrun/gh_cache.py seed $CACHE --shard "$ALIAS"
-ASSIST=$(python -c "import yaml; print(' '.join('cache-assist-' + a['alias'] for a in yaml.safe_load(open('configs/study.yaml'))['assistants']))")
 python fullrun/gh_cache.py fetch cache-api $ASSIST "cache-$ALIAS" --into $CACHE \
   || { echo "could not restore the saved answers; stopping, so no turn redoes old work"; exit 1; }
 fi
+# LLAMA_ARG_CACHE_RAM=0: Ollama's model server otherwise keeps earlier prompts in memory for reuse, up to 8 GB,
+# which made the 9-14B models run out of memory. It is a speed feature only and saves no time here; answers
+# with and without it were identical in our test (fullrun/DEVIATIONS_RUN.md, R1 update of 21 Dec 2026)
+start_ollama() {  # start (or restart) the server and wait until it answers
+  if pkill -x ollama 2>/dev/null; then   # let it stop its model process itself; force it only after 30 s
+    for _ in $(seq 30); do pgrep -x ollama > /dev/null || break; sleep 1; done
+    pkill -9 -x ollama 2>/dev/null; sleep 1
+  fi
+  (LLAMA_ARG_CACHE_RAM=0 OLLAMA_KEEP_ALIVE=24h $HOME/bin/ollama serve >> $W/ollama.log 2>&1 &)
+  for _ in $(seq 60); do curl -fs http://127.0.0.1:11434/ > /dev/null && return 0; sleep 1; done
+  echo "ollama did not start"; return 1
+}
 warm_benchmarks() {  # load the four benchmarks once (pinned revisions); the run then needs no Hugging Face access
   python - <<'PY'
 import yaml
@@ -64,12 +76,17 @@ case "$ALIAS" in
     # local shards never call an API: placeholder keys only let cached assistant replies be read
     # LOGICXAI_TIMEOUT: a CPU runner needs up to ~10 min for a long 'careful' answer of a 14B model; the
     # default 120 s wait would cut it off and the answer could never be collected (changes no request)
-    export GROQ_API_KEY=cache-only GOOGLE_API_KEY=cache-only LOGICXAI_MAX_RETRIES=1 LOGICXAI_TIMEOUT=1800
+    # LOGICXAI_MAX_RETRIES: the registered 6 tries per answer; 1 only while helper replies are still missing
+    # (each missing reply would otherwise be waited for in vain)
+    TRIES=6; for a in $ASSIST; do python fullrun/gh_cache.py has "done-${a#cache-}" || TRIES=1; done
+    export GROQ_API_KEY=cache-only GOOGLE_API_KEY=cache-only LOGICXAI_MAX_RETRIES=$TRIES LOGICXAI_TIMEOUT=1800
     unset MISTRAL_API_KEY GROQ_API_KEY_2 GROQ_API_KEY_3 || true
     if [ "$PART" = 1 ]; then
     curl -fsSL https://ollama.com/download/ollama-linux-amd64.tar.zst | zstd -d | tar -x -C $HOME \
       --exclude='lib/ollama/cuda*' --exclude='lib/ollama/rocm*' --exclude='lib/ollama/vulkan*'
-    (OLLAMA_KEEP_ALIVE=24h $HOME/bin/ollama serve > $W/ollama.log 2>&1 &); sleep 5
+    fi
+    start_ollama || exit 1
+    if [ "$PART" = 1 ]; then
     TAG=$(python - "$ALIAS" <<'PY'
 import sys, yaml
 for s in yaml.safe_load(open("configs/study.yaml"))["solvers"]:
@@ -77,9 +94,15 @@ for s in yaml.safe_load(open("configs/study.yaml"))["solvers"]:
         print(s["model_id"] if s["provider"] == "ollama" else s["fallback_model_id"])
 PY
 )
-    $HOME/bin/ollama pull "$TAG" > /dev/null || { echo "ollama pull $TAG failed"; exit 1; }
-    else  # part 2+: Ollama from part 1 normally still runs; start it again if not
-      curl -fs http://127.0.0.1:11434/ > /dev/null || { (OLLAMA_KEEP_ALIVE=24h $HOME/bin/ollama serve >> $W/ollama.log 2>&1 &); sleep 5; }
+    $HOME/bin/ollama pull "$TAG" > $W/pull.log 2>&1 || { tail -c 400 $W/pull.log; echo "ollama pull $TAG failed"; exit 1; }
+    # which Ollama and which exact weights answered in this turn (also in the run's manifest and ollama.log)
+    python - <<'PY' || true
+import json, urllib.request as u
+api = "http://127.0.0.1:11434/api/"
+v = json.load(u.urlopen(api + "version", timeout=10))["version"]
+for m in json.load(u.urlopen(api + "tags", timeout=10))["models"]:
+    print(f"ollama {v}: {m['name']} sha256:{m['digest']}")
+PY
     fi
     EXTRA=""
     warm_benchmarks
@@ -93,20 +116,23 @@ touch $W/started
 ( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/{print "mem used " $3 "/" $2 " MB"} /Swap/{print "swap used " $3 " MB"}' | paste -sd' ') disk $(df -h / | awk 'NR==2{print $5}')"; done ) &
 MON=$!
 RUNID="fill-$ALIAS-${GITHUB_RUN_ID:-local}"; [ "$PART" = 1 ] || RUNID="$RUNID-p$PART"
+RUN=$OUT/$RUNID   # the folder of THIS part; everything below reads only this one
 timeout "${BUDGET}m" python -m logicxai run --profile full --config $W/shard.yaml --cache $CACHE --out $OUT   --run-id "$RUNID" $EXTRA
 rc=$?
 kill $MON 2>/dev/null; pkill -P $MON 2>/dev/null; pkill -f "sleep 600" 2>/dev/null   # its sleep would keep the log pipe open
 after=$(find $CACHE -name '*.json' | wc -l)
 echo "exit $rc; cache files $before -> $after"
+[ ! -f $W/ollama.log ] || grep -oE "prompt cache is (enabled|disabled)" $W/ollama.log | sort | uniq -c   # proof of the setting above
 tar -czf $W/cache.tgz -C $CACHE .
 # summary for the job log (read-only): helper replies per helper AI, and every failed solver answer by
 # cause, so a failure can be traced from the log alone (the run's own logs are only in the artifact)
-python - $OUT <<'PY' || true
-import collections, glob, json, sys
-runs = sorted(glob.glob(sys.argv[1] + "/*/"))
-if not runs:
-    sys.exit()
-run = runs[-1]
+python - $RUN $CACHE $W/shard.yaml <<'PY' || true
+import collections, glob, json, sys, yaml
+run = sys.argv[1] + "/"
+want = yaml.safe_load(open(sys.argv[3]))["profiles"]["full"].get("solver_aliases") or []
+if want:
+    have = collections.Counter(json.load(open(f)).get("alias") for f in glob.glob(sys.argv[2] + "/*/*.json"))
+    print("answers saved so far:", ", ".join(f"{a} {have[a]}" for a in want))
 for f in sorted(glob.glob(run + "assistant/*.jsonl")):
     rows = [json.loads(l) for l in open(f)]
     wait = sum(1 for r in rows if not r["ok"] and (r.get("deferred") or any(
@@ -137,18 +163,37 @@ for (alias, status, err), n in calls.most_common(12):
     print(f"  call {status} {n}x  {alias}  {err}")
 PY
 # done = finished cleanly, every assistant reply was available (no failed/deferred assistant rows)
-# AND no solver answer failed (a failed answer is not cached, so it has to be asked again)
+# AND no solver answer is still open. A failed answer is not cached, so it has to be asked again. The one
+# exception: Ollama stops a model that repeats the same token without end ("token repeat limit") and returns
+# an error instead of a text. At temperature 0 with a fixed seed that happens on every try, so after the
+# registered 6 tries such an answer is final: it stays missing and the registered code counts it as an
+# API-level failure (preregistration 3.5 and 5.4, gate G3).
 st=partial
 if [ $rc -eq 0 ]; then
-  python - $OUT <<'PY' && st=done
-import glob, json, sys
-run = sorted(glob.glob(sys.argv[1] + "/*/"))[-1]
+  python - $RUN <<'PY' && st=done
+import collections, glob, json, sys
+run = sys.argv[1] + "/"
 m = json.load(open(run + "manifest.json"))
 rows = [json.loads(l) for f in glob.glob(run + "assistant/*.jsonl") for l in open(f)]
 miss = sum(1 for r in rows if not r["ok"] and (r.get("deferred") or any(str(x).startswith("api:") or "all routes failed" in str(x) for x in r.get("failures", []))))
 err = (m.get("stages", {}).get("trials") or {}).get("api_errors", 0)
-print("assistant rows:", len(rows), "not yet available:", miss, "| solver answers that failed:", err)
-sys.exit(0 if rows and miss == 0 and err == 0 and m.get("status") != "paused_daily_limit" else 1)
+solvers = {s["alias"] for s in m["solvers"]}
+loops, other, good = collections.Counter(), set(), set()   # per request: tries stopped by the repeat limit / any other problem / answered
+if err:
+    for l in open(run + "logs/llm_calls.jsonl"):
+        c = json.loads(l)
+        if c.get("alias") in solvers:
+            if c.get("status") == "ok":
+                good.add(c["request_sha256"])
+            elif "token repeat limit" in str(c.get("error")):
+                loops[c["request_sha256"]] += 1
+            else:
+                other.add(c["request_sha256"])
+loops = {k: n for k, n in loops.items() if k not in good}
+final = bool(loops) and not (other - good) and min(loops.values()) >= 6
+print("assistant rows:", len(rows), "not yet available:", miss, "| solver answers that failed:", err,
+      f"({len(loops)} questions stopped by Ollama's token repeat limit on all of {min(loops.values())}+ tries: final)" if final else "")
+sys.exit(0 if rows and miss == 0 and (err == 0 or final) and m.get("status") != "paused_daily_limit" else 1)
 PY
 fi
 echo $st > $W/status; echo "status: $st"
@@ -160,11 +205,10 @@ if [ "$st" = partial ] && [ $rc -eq 124 ]; then touch $W/more; fi
 # markers, with their SHA-256) and keep them as artifact export-<shard>. Machines that cannot read Actions
 # artifacts (the Kaggle GPU shard) get the identical replies from there.
 if [[ "$ALIAS" == assist-* ]] && ! python fullrun/gh_cache.py has "export-$ALIAS"; then
-  python - $OUT $CACHE $W/assist_export.tgz <<'PY'
-import glob, hashlib, json, sys, tarfile, yaml
+  python - $RUN $CACHE $W/assist_export.tgz <<'PY'
+import glob, json, sys, tarfile
 from pathlib import Path
-out, cache, tgz = sys.argv[1], Path(sys.argv[2]), sys.argv[3]
-run = sorted(glob.glob(out + "/*/"))[-1]
+run, cache, tgz = sys.argv[1] + "/", Path(sys.argv[2]), sys.argv[3]
 rows = [json.loads(l) for f in glob.glob(run + "assistant/*.jsonl") for l in open(f)]
 miss = sum(1 for r in rows if not r["ok"] and (r.get("deferred") or any(str(x).startswith("api:") or "all routes failed" in str(x) for x in r.get("failures", []))))
 names = {r["assistant"] for r in rows}   # the helper AI(s) this shard ran

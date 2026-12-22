@@ -12,14 +12,16 @@
 # a time. A job restores its model's answer cache from the saved artifacts and runs the registered 'full'
 # profile for that model in 4 parts of 80 min, SAVING THE CACHE AFTER EVERY PART, so a runner that is lost
 # mid-turn loses at most one part. When a round ends, the next round of that lane is queued if any job
-# made progress or ran out of time. A model is finished when every helper reply was there and no answer
-# failed. A finished helper AI (fullrun.yml) also starts a round of both lanes.
+# made progress or ran out of time. A model is finished when every helper reply was there and no answer is
+# still open (the rule is in fullrun/gh_shard.sh). A finished helper AI (fullrun.yml) also starts a round of
+# both lanes, and twice a day the schedule starts one per lane in case a round could not queue the next.
 # The largest model (fullrun/GPU_SHARDS) runs on a Kaggle GPU instead (fullrun/kaggle_shard.py).
 # Nothing here changes what a model sees: same frozen code, items, seed, prompts and decoding.
 name: fullrun (local models)
 on:
   schedule:
-    - cron: "47 5,17 * * *"   # backup only; rounds queue themselves
+    - cron: "47 5,17 * * *"   # lane small. Backup only; rounds queue themselves
+    - cron: "17 6,18 * * *"   # lane big. Backup only (keep this text equal to the one in the lane rule below)
   workflow_dispatch:
     inputs:
       lane:
@@ -34,7 +36,7 @@ permissions:
   contents: read
   actions: write   # read artifacts, prune superseded cache copies, queue the next round
 concurrency:
-  group: fullrun-local-${{ inputs.lane || 'small' }}   # one round per lane at a time; a newer request waits
+  group: fullrun-local-${{ inputs.lane || (github.event.schedule == '17 6,18 * * *' && 'big') || 'small' }}   # one round per lane at a time; a newer request waits
   cancel-in-progress: false
 jobs:
   plan:
@@ -48,7 +50,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WANT: ${{ inputs.shards }}
-          LANE: ${{ inputs.lane || 'small' }}
+          LANE: ${{ inputs.lane || (github.event.schedule == '17 6,18 * * *' && 'big') || 'small' }}
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os, subprocess, yaml
@@ -219,9 +221,10 @@ jobs:
       - name: Queue the next round if any model made progress or ran out of time
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LANE: ${{ inputs.lane || (github.event.schedule == '17 6,18 * * *' && 'big') || 'small' }}
         run: |
           n=$(cat turns/*/chain 2>/dev/null | grep -c '^yes' || true)
           echo "models that want another turn: $n"
           if [ "${n:-0}" -gt 0 ]; then
-            gh workflow run fullrun-local.yml -R "$GITHUB_REPOSITORY" --ref main -f lane="${{ inputs.lane || 'small' }}"
+            gh workflow run fullrun-local.yml -R "$GITHUB_REPOSITORY" --ref main -f lane="$LANE"
           fi
