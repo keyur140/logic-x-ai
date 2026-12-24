@@ -5,10 +5,12 @@
 #               2) Independent researcher
 # Note: Conducted independently; not an official Brunel University London project.
 # License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs, data and reports: CC BY 4.0.
-"""Writes the wiki page "Live progress" of the confirmatory run: how many answers are saved, never a score.
+"""Counts the saved answers of the confirmatory run, never a score, for the wiki, the front page and the live page.
 
-    python3 fullrun/progress.py OUT.md
+    python3 fullrun/progress.py OUT.md [OUT.json] [OUT.svg]
 
+The file name's ending picks the form: .md is the wiki page "Live progress", .json has the same counts for the live
+web page (site/) and the badges, .svg is the picture on the repository's front page.
 Runs inside Actions with GITHUB_TOKEN (.github/workflows/live-progress.yml). For every model it opens the log of
 the newest finished job that saved answers and reads one line, "answers saved so far" (logs from before 22 Dec
 2026: "cache files A -> B"). No answer is opened. A model on GitHub is complete when its done-<model> mark exists
@@ -114,9 +116,62 @@ def page(rows: list[dict], now: datetime.datetime) -> str:
     return "\n".join(L)
 
 
+def numbers(rows: list[dict], now: datetime.datetime) -> dict:
+    total, want = sum(r["n"] for r in rows), FULL * len(rows)
+    return dict(study="Logic x AI, confirmatory run", what="saved answers of every model, never a score",
+                updated=now.strftime("%Y-%m-%dT%H:%M:%SZ"), answers=total, answers_wanted=want,
+                percent=100 * total // want, models=len(rows), models_complete=sum(r["done"] for r in rows),
+                per_model=[dict(name=r["alias"], size_b=r["size"], where=r["where"], answers=r["n"], wanted=FULL,
+                                complete=r["done"], counted=r["when"]) for r in rows])
+
+
+def picture(d: dict) -> str:
+    """One column per model, smallest model first. Light and dark colours follow the reader's screen."""
+    def column(x, w, top, base, cls):   # round corners at the top only
+        r = min(4, w / 2, base - top)
+        return (f'<path class="{cls}" d="M{x:.1f} {base}V{top + r:.1f}q0 {-r:g} {r:g} {-r:g}h{w - 2 * r:.1f}'
+                f'q{r:g} 0 {r:g} {r:g}V{base}z"/>')
+    models = sorted(d["per_model"], key=lambda m: m["size_b"])
+    left, right, high, base = 40, 760, 200, 330
+    step = (right - left) / len(models)
+    cols = []
+    for i, m in enumerate(models):
+        x, share = left + i * step + 2, min(1, m["answers"] / m["wanted"])
+        cols.append(column(x, step - 4, high, base, "t"))
+        if share > 0:
+            cols.append(column(x, step - 4, round(base - (base - high) * share, 1), base, "f"))
+    day = datetime.datetime.strptime(d["updated"], "%Y-%m-%dT%H:%M:%SZ")
+    when = f"{day.day} {day:%B %Y, %H:%M} UTC"
+    say = (f"{d['percent']}% of all answers are in ({d['answers']:,} of {d['answers_wanted']:,}). "
+           f"{d['models_complete']} of {d['models']} models are complete. Counted {when}.")
+    return "\n".join([
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 440" role="img" aria-labelledby="t">',
+        f'<title id="t">Final run of the Logic x AI study: {say}</title>',
+        "<!-- Made by fullrun/progress.py. Author: KEYUR SHAILESHKUMAR PATEL, ORCID 0009-0008-5261-043X. CC BY 4.0. -->",
+        "<style>text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#191919}"
+        ".s{fill:#666}.b{fill:#fff;stroke:#d9d9d9}.t{fill:#cce3fd}.f{fill:#257de0}"
+        "@media(prefers-color-scheme:dark){text{fill:#efefef}.s{fill:#9c9c9c}.b{fill:#191919;stroke:#383838}"
+        ".t{fill:#0e3d7e}.f{fill:#338ced}}</style>",
+        '<rect class="b" x="1" y="1" width="798" height="438" rx="20"/>',
+        '<text class="s" x="40" y="50" font-size="26">Final run, counted live</text>',
+        f'<text x="36" y="156" font-size="104" font-weight="700">{d["percent"]}%</text>',
+        '<text x="350" y="112" font-size="30">of all answers are in</text>',
+        f'<text x="350" y="154" font-size="30">{d["models_complete"]} of {d["models"]} models complete</text>',
+        *cols,
+        '<text class="s" x="40" y="364" font-size="24">smallest model</text>',
+        '<text class="s" x="760" y="364" font-size="24" text-anchor="end">largest model</text>',
+        f'<text class="s" x="40" y="412" font-size="24">Counted {when}. Never a score.</text>', "</svg>", ""])
+
+
 if __name__ == "__main__":
-    rows = collect()
-    if len(sys.argv) != 2 or not any(r["n"] for r in rows):
-        raise SystemExit(__doc__ if len(sys.argv) != 2 else "no counts found; page not written")
-    Path(sys.argv[1]).write_text(page(rows, datetime.datetime.now(datetime.timezone.utc)), encoding="utf-8")
-    print(f"{sum(r['done'] for r in rows)} of {len(rows)} models complete, {sum(r['n'] for r in rows):,} answers")
+    out = [Path(a) for a in sys.argv[1:]]
+    if not out or any(p.suffix not in (".md", ".json", ".svg") for p in out):
+        raise SystemExit(__doc__)
+    rows, now = collect(), datetime.datetime.now(datetime.timezone.utc)
+    if not any(r["n"] for r in rows):
+        raise SystemExit("no counts found; nothing written")
+    d = numbers(rows, now)
+    for p in out:
+        p.write_text({".md": lambda: page(rows, now), ".json": lambda: json.dumps(d, indent=1) + "\n",
+                      ".svg": lambda: picture(d)}[p.suffix](), encoding="utf-8")
+    print(f"{d['models_complete']} of {d['models']} models complete, {d['answers']:,} answers")
