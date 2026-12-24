@@ -1,13 +1,14 @@
 # Status and timeline
 
 ```mermaid
-timeline
-    26 Oct 2026 : The idea becomes a study without people
-    7 to 26 Nov : Two pilots with practice puzzles : Harder levels added
-    27 Nov : Plan frozen and registered on OSF
-    15 Dec : Final run starts
-    Early Jan 2027 (expected) : Local models ready
-    Feb 2027 (expected) : Last answer : Scores, report, data with DOI
+flowchart LR
+    A["26 Oct 2026<br/>Idea becomes<br/>a design"] --> B["November<br/>Two pilots"] --> C["27 Nov<br/>Plan frozen<br/>and registered"] --> D["15 Dec<br/>Final run<br/>starts"] --> E["Feb 2027<br/>(expected)<br/>Results"]
+    classDef done fill:#257de0,color:#fff,stroke:#257de0
+    classDef now fill:#6a4ce2,color:#fff,stroke:#6a4ce2
+    classDef next fill:transparent,stroke:#6a4ce2,stroke-dasharray:4 3
+    class A,B,C done
+    class D now
+    class E next
 ```
 
 | Date (2026) | Step |

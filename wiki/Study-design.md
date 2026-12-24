@@ -5,13 +5,14 @@ A computational experiment with no human participants and no personal data.
 ```mermaid
 flowchart TB
     subgraph S["28 solvers, small to large"]
-        A["Alone:<br/>logic questions, benchmarks,<br/>easy maths, hard puzzles"]
+        A["Alone:<br/>logic, benchmarks,<br/>easy maths, hard puzzles"]
         B["With an AI helper:<br/>easy maths, hard puzzles,<br/>creative logic"]
     end
-    H["2 helpers<br/>gpt-oss-120b (main)<br/>Gemma 4 31B (to repeat the test)"] --> B
+    H["2 helpers<br/>gpt-oss-120b (main)<br/>Gemma 4 31B (repeat)"] --> B
     P["Half of the hard puzzles:<br/>one planted mistake"] --> H
-    A --> G["AI gain = with helper minus alone"]
+    A --> G["AI gain =<br/>with helper minus alone"]
     B --> G
+    style S fill:transparent,stroke:#6a4ce2
     classDef a fill:#257de0,color:#fff,stroke:#257de0
     classDef b fill:#6a4ce2,color:#fff,stroke:#6a4ce2
     class A,B a

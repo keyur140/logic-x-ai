@@ -1,0 +1,72 @@
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
+# ORCID: https://orcid.org/0009-0008-5261-043X
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs: CC BY 4.0.
+#
+# Publishes the live page (site/) at https://keyur140.github.io/logic-x-ai/. The page reads the newest counts from the
+# wiki by itself (.github/workflows/live-progress.yml); the copy that is packed in here is only for the case that the
+# wiki can't be reached. The daily turn renews that copy, and puts the page online by itself once GitHub Pages is
+# switched on (Settings > Pages > Source: GitHub Actions).
+name: pages
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", ".github/assets/idea.svg", ".github/workflows/pages.yml"]
+  pull_request:
+    paths: ["site/**", ".github/assets/idea.svg", ".github/workflows/pages.yml"]   # only builds, publishes nothing
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'live' }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read   # is GitHub Pages switched on?
+    outputs:
+      on: ${{ steps.pages.outputs.on }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Put the page together
+        run: |
+          cp .github/assets/idea.svg site/
+          curl -fsS --retry 3 -o site/progress.json "https://raw.githubusercontent.com/wiki/$GITHUB_REPOSITORY/progress.json" \
+            || echo "::notice::There are no counts in the wiki yet, so the page goes out without a built-in copy."
+          ls -l site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Is GitHub Pages switched on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          kind=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>/dev/null) || kind=off
+          echo "GitHub Pages: $kind"
+          if [ "$kind" = workflow ]; then
+            echo "on=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Not published. Choose Settings > Pages > Source: GitHub Actions, then run this workflow again (or wait for the daily turn)."
+          fi
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && needs.build.outputs.on == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write   # proves to GitHub Pages that this repository made the page
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
