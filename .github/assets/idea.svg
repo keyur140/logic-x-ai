@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" role="img" aria-labelledby="t d">
+<title id="t">What the study predicts (a sketch, not a result)</title>
+<desc id="d">Two small sketches. When AI's work is easy to check, solvers with weak and strong logic gain about the same from AI. When AI can be wrong, solvers with strong logic gain more. Author: KEYUR SHAILESHKUMAR PATEL, ORCID 0009-0008-5261-043X. CC BY 4.0.</desc>
+<style>text{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#191919}
+.s{fill:#666}.b{fill:#fff;stroke:#d9d9d9}.a{stroke:#c2c2c2;stroke-width:1.5;fill:none}.l{stroke:#257de0;stroke-width:6;stroke-linecap:round;fill:none}.p{fill:#257de0;stroke:#fff;stroke-width:4}
+@media(prefers-color-scheme:dark){text{fill:#efefef}.s{fill:#9c9c9c}.b{fill:#191919;stroke:#383838}.a{stroke:#474747}.l{stroke:#338ced}.p{fill:#338ced;stroke:#191919}}</style>
+<rect class="b" x="1" y="1" width="798" height="418" rx="20"/>
+<text class="s" x="40" y="48" font-size="24">What the study predicts (a sketch, not a result)</text>
+<g>
+<text x="40" y="100" font-size="30" font-weight="700">Easy to check</text>
+<text class="s" x="40" y="140" font-size="22">gain from AI ↑</text>
+<path class="a" d="M40 156V316H370"/>
+<path class="l" d="M64 232L342 226"/><circle class="p" cx="64" cy="232" r="11"/><circle class="p" cx="342" cy="226" r="11"/>
+<text class="s" x="40" y="346" font-size="22">weak logic</text><text class="s" x="370" y="346" font-size="22" text-anchor="end">strong logic</text>
+<text x="40" y="390" font-size="24">All gain about the same</text>
+</g>
+<g transform="translate(390 0)">
+<text x="40" y="100" font-size="30" font-weight="700">AI can be wrong</text>
+<text class="s" x="40" y="140" font-size="22">gain from AI ↑</text>
+<path class="a" d="M40 156V316H370"/>
+<path class="l" d="M64 294L342 180"/><circle class="p" cx="64" cy="294" r="11"/><circle class="p" cx="342" cy="180" r="11"/>
+<text class="s" x="40" y="346" font-size="22">weak logic</text><text class="s" x="370" y="346" font-size="22" text-anchor="end">strong logic</text>
+<text x="40" y="390" font-size="24">Good reasoners gain more</text>
+</g>
+</svg>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<!-- Logic x AI study (logicxai) — KP26 Research Lab
+     Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent). ORCID: https://orcid.org/0009-0008-5261-043X
+     Affiliations: 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK; 2) Independent researcher
+     Note: Conducted independently; not an official Brunel University London project.
+     License: page code AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Texts and pictures: CC BY 4.0. -->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Logic × AI: who gains most from AI? Live page</title>
+<meta name="description" content="Live page of a preregistered study with 28 open-weight AI models: does good logical thinking decide who gains most from an AI helper? Progress, an example puzzle, and a file check in your browser.">
+<meta name="author" content="KEYUR SHAILESHKUMAR PATEL">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Logic × AI: who gains most from AI?">
+<meta property="og:description" content="A preregistered study with 28 open-weight AI models. Follow it live, and try to catch the AI's mistake.">
+<meta property="og:url" content="https://keyur140.github.io/logic-x-ai/">
+<meta property="og:image" content="https://keyur140.github.io/logic-x-ai/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://keyur140.github.io/logic-x-ai/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#live">Skip to the live numbers</a>
+<header class="hero">
+  <div class="wrap">
+    <p class="lab">KP26 Research Lab</p>
+    <h1>Logic × AI</h1>
+    <p class="question">Who gains most from AI?</p>
+    <p class="lead">A preregistered study with 28 open-weight AI models. No people take part. Cost:&nbsp;USD&nbsp;0.</p>
+    <nav aria-label="On this page">
+      <a href="#live">Progress</a><a href="#puzzle">Catch the mistake</a><a href="#idea">The idea</a><a href="#check">Check the files</a><a href="#steps">Timeline</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="live" class="card">
+  <h2>The final run, live</h2>
+  <div class="now">
+    <p class="big"><span id="percent">…</span></p>
+    <div>
+      <p class="say">of all answers are in</p>
+      <p class="mute" id="answers">Loading the newest count…</p>
+    </div>
+  </div>
+  <div class="meter" role="img" aria-label="Share of all answers" id="meter"><i></i></div>
+  <p><b id="complete">…</b> <span class="mute" id="counted"></span></p>
+
+  <h3 id="open-title">Still running</h3>
+  <ul class="models" id="open"></ul>
+  <details>
+    <summary id="done-title">Complete models</summary>
+    <ul class="chips" id="done"></ul>
+  </details>
+  <details>
+    <summary>All 28 models as a table</summary>
+    <div class="scroll"><table>
+      <thead><tr><th>Model</th><th class="n">Size</th><th>Runs on</th><th class="n">Answers</th><th class="n">Share</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </details>
+  <p class="note"><b>There are no results yet.</b> This page counts answers. It never shows a score. All scores are made at once, after the last answer is in, so nobody can be led by them, not even the author.</p>
+</section>
+
+<section id="puzzle" class="card">
+  <h2>Can you catch the AI's mistake?</h2>
+  <p>In this study, AI models get puzzles like this one, together with the solution of a stronger AI. On half of the hard puzzles that solution holds one small, planted mistake. Read the eight statements. All of them are true.</p>
+  <ol class="given">
+    <li>If the tap is running, then the box is sealed.</li>
+    <li>If the tap is running, then the dog is barking.</li>
+    <li>Either the red door is open or the lamp is lit, or both.</li>
+    <li>If the lamp is lit, then the drum is beating.</li>
+    <li>If the tap is running, then it is not the case that the clock is stopped.</li>
+    <li>It is not the case that the fan is on.</li>
+    <li>If the lamp is lit, then the clock is stopped.</li>
+    <li>If it is not the case that the fan is on, then it is not the case that the red door is open.</li>
+  </ol>
+  <p class="ask"><b>Is it true that the box is sealed?</b> TRUE, FALSE or UNKNOWN?</p>
+  <p>The AI helper says <b>FALSE</b>. That is wrong. <b>Tap the step where it slips:</b></p>
+  <ol class="stepsai" id="stepsai">
+    <li><button type="button" data-say="This step is fine. It is exactly statement 6.">From statement 6 we know the fan is not on.</button></li>
+    <li><button type="button" data-say="This step is fine. Statement 8 says so.">By statement 8, if the fan is not on then the red door is not open.</button></li>
+    <li><button type="button" data-say="This step is fine. One of the two must be true, and it is not the red door.">Statement 3 says the red door is open or the lamp is lit (or both); since the red door is not open, the lamp must be lit.</button></li>
+    <li><button type="button" data-say="This step is fine. It is statement 7.">From statement 7, a lit lamp implies the clock is stopped.</button></li>
+    <li><button type="button" data-say="This step is fine. With the tap running, the clock would not be stopped. But it is stopped.">Statement 5 tells us that if the tap were running the clock would not be stopped, so because the clock is stopped the tap is not running.</button></li>
+    <li><button type="button" data-slip="yes">Statement 1 says that if the tap were running the box would be sealed, and since the tap is not running, the box is not sealed.</button></li>
+  </ol>
+  <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+  <p><button type="button" class="quiet" id="tell">Show me the mistake</button></p>
+  <p class="mute small">A practice puzzle from the development set, with a real reply of the helper (gpt-oss-120b) from the second pilot. The real questions are different ones. Nothing you tap is saved or sent.</p>
+</section>
+
+<section id="idea" class="card">
+  <h2>The idea</h2>
+  <p>Some studies say AI helps the weakest most. Others say it helps the strongest most. This study tests one rule that could explain both: <b>AI narrows the gap when its work is easy to check. It widens the gap when AI can be wrong, because good reasoners catch its mistakes.</b></p>
+  <img class="pic" src="idea.svg" width="800" height="420" alt="A sketch of the prediction, not a result. When AI's work is easy to check, solvers with weak and strong logic gain about the same. When AI can be wrong, solvers with strong logic gain more.">
+  <div class="three">
+    <div><h3>1. Alone</h3><p>28 AI models, from tiny to large, answer 1,970 questions. This shows how well each one reasons.</p></div>
+    <div><h3>2. With a helper</h3><p>They solve maths and logic puzzles again, now with a stronger AI's solution in front of them. Sometimes it is wrong.</p></div>
+    <div><h3>3. Compare</h3><p>Do the good reasoners gain the most? And is it because they notice the mistakes?</p></div>
+  </div>
+</section>
+
+<section id="check" class="card">
+  <h2>Check the files yourself</h2>
+  <p>The plan was frozen before the real run: every study file has a fingerprint (SHA-256). Press the button and <b>your own browser</b> downloads the files from GitHub, works out each fingerprint and compares it with the frozen list. This takes a few seconds and about 5 MB.</p>
+  <p><button type="button" id="run">Check the files now</button></p>
+  <div class="meter" id="checkbar" hidden><i></i></div>
+  <ul class="results" id="results" role="status" aria-live="polite"></ul>
+  <details id="files" hidden>
+    <summary>Every file and its fingerprint</summary>
+    <div class="scroll"><table><thead><tr><th></th><th>File</th><th>SHA-256</th></tr></thead><tbody id="filerows"></tbody></table></div>
+  </details>
+  <p class="mute small">This proves that the questions, prompts, settings and analysis are still the frozen ones. It does not prove that the plan is a good one: for that, <a href="https://doi.org/10.17605/OSF.IO/6H89J">read the plan</a>. More ways to check: <a href="https://github.com/keyur140/logic-x-ai/wiki/Check-it-yourself">Check it yourself</a>.</p>
+</section>
+
+<section id="steps" class="card">
+  <h2>Timeline</h2>
+  <ol class="time">
+    <li class="ok"><b>26 October 2026</b> The idea becomes a study without people</li>
+    <li class="ok"><b>7 to 26 November</b> Two pilots with practice puzzles. Harder levels are added</li>
+    <li class="ok"><b>27 November</b> The plan is frozen and <a href="https://osf.io/6h89j/">registered on OSF</a></li>
+    <li class="ok"><b>15 December</b> The final run starts, on free machines and free services</li>
+    <li class="ok"><b>18 December</b> Both helper AIs have written all their solutions</li>
+    <li class="go"><b>Now</b> The 28 models answer the last questions</li>
+    <li><b>February 2027, expected</b> The last answer. Then all scores, in one run</li>
+    <li><b>After that</b> Report, data with its own DOI, and the paper. If the idea is wrong, that is reported just as clearly</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>More</h2>
+  <ul class="links">
+    <li><a href="https://github.com/keyur140/logic-x-ai">Code and all files on GitHub</a></li>
+    <li><a href="https://github.com/keyur140/logic-x-ai/wiki/FAQ">Common questions (FAQ)</a></li>
+    <li><a href="https://github.com/keyur140/logic-x-ai/wiki">The study explained (wiki)</a></li>
+    <li><a href="https://doi.org/10.17605/OSF.IO/6H89J">The registered plan (OSF)</a></li>
+    <li><a href="https://github.com/keyur140/logic-x-ai/blob/main/DECISIONS.md">The author's 30 decisions</a></li>
+    <li><a href="https://github.com/keyur140/logic-x-ai/wiki/How-to-cite-and-AI-use">How to cite</a></li>
+    <li><a href="https://github.com/keyur140/logic-x-ai/issues/new/choose">Ask, or report a mistake</a></li>
+  </ul>
+</section>
+</main>
+
+<footer class="wrap">
+  <p><b>KEYUR SHAILESHKUMAR PATEL</b>, KP26 Research Lab (independent) · ORCID <a class="id" href="https://orcid.org/0009-0008-5261-043X">0009-0008-5261-043X</a><br>
+  1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK<br>
+  2) Independent researcher</p>
+  <p><i>Conducted independently; not an official Brunel University London project. KP26 Research Lab is the author's personal research name. It is not a registered company.</i></p>
+  <p>Texts, pictures and data: CC BY 4.0. Code: AGPL-3.0-only or a commercial licence. This page was drafted with help from an AI assistant (Claude, by Anthropic) under the author's direction. It sets no cookies and has no tracking.</p>
+</footer>
+</body>
+</html>

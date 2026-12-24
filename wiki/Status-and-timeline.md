@@ -1,5 +1,15 @@
 # Status and timeline
 
+```mermaid
+timeline
+    26 Oct 2026 : The idea becomes a study without people
+    7 to 26 Nov : Two pilots with practice puzzles : Harder levels added
+    27 Nov : Plan frozen and registered on OSF
+    15 Dec : Final run starts
+    Early Jan 2027 (expected) : Local models ready
+    Feb 2027 (expected) : Last answer : Scores, report, data with DOI
+```
+
 | Date (2026) | Step |
 |---|---|
 | 26 Oct | Idea turned into a computational design; all main design decisions made by the author |
@@ -12,13 +22,15 @@
 | 15 Dec | **Confirmatory run started**: free GitHub Actions runners (local models), a free Kaggle GPU (largest model) and the free Groq and Google APIs. Same frozen study; only where the models run changed (deviation R1). Later that day the GitHub jobs were split so a helper AI's daily limit no longer holds up the other models, and the local models were limited to 6 jobs at a time to keep the load on GitHub modest (R1 update). See [Confirmatory run (live)](Confirmatory-run) |
 | 17–19 Dec | Both helper AIs finished (17 and 18 Dec). The largest local model, mistral-small-24b, finished on the Kaggle GPU (19 Dec). See [Confirmatory run (live)](Confirmatory-run) |
 | 21–22 Dec | Runtime fixes only: memory, the check for "finished", and full use of the free daily limits. The questions, models and settings did not change. 17 of the 28 models are complete ([Live progress](Live-progress)) |
-| Late Jan 2027 (expected) | All answers in. Final run over the merged answers, then the results report, the confirmatory data with its own DOI, and the paper |
+| 24 Dec | 87% of all answers are in, 20 of the 28 models are complete ([Live progress](Live-progress) has the newest count). New on GitHub: a [live page](https://keyur140.github.io/logic-x-ai/), the author's [30 decisions](https://github.com/keyur140/logic-x-ai/blob/main/DECISIONS.md), this wiki's [FAQ](FAQ), [Check it yourself](Check-it-yourself) and [KP26 checklist](KP26-checklist) |
+| Feb 2027 (expected) | All answers in. Final run over the merged answers, then the results report, the confirmatory data with its own DOI, and the paper |
 
 Any change after the freeze is logged in `DEVIATIONS.md` with its reason.
 
 ## Known issues, fixed at the next re-freeze
 These files are frozen, so they can't change without a new freeze:
 - `README.md` and `pyproject.toml` say Python 3.11+, but the pinned packages need **Python 3.12+**. `REPRODUCE.md` and this wiki already say 3.12.
-- `README.md` gets the Zenodo DOI, the registered OSF DOI in "How to cite" (it still says "add the OSF DOI here"), and links to `REPRODUCE.md` and this wiki.
+- `README.md` and `CITATION.cff` get the Zenodo DOI, and `README.md` gets a link to `REPRODUCE.md` and `DECISIONS.md`.
+- `ISSUES.md` (I7) names extra accounts as a way to get more free requests. That sentence will be removed.
 - Deviation R1 moves from `fullrun/DEVIATIONS_RUN.md` into `DEVIATIONS.md`.
 - The preregistration says 150 of the 300 hard puzzles get a planted error. The registered code plants 144, because half of each block of 25 puzzles is rounded down to 12. A note goes into `DEVIATIONS.md`.

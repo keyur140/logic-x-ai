@@ -13,7 +13,7 @@ were later replaced. Codes such as D4 point to [`DEVIATIONS.md`](DEVIATIONS.md),
 
 | # | Date | Question | The author's choice | See |
 |---|---|---|---|---|
-| 1 | 26 Oct 2026 | Who solves the puzzles, if no people take part? | About 20 open AI models of very different sizes, each alone and with a stronger AI helper that sometimes makes a planted mistake. Not AI models that act as people | |
+| 1 | 26 Oct 2026 | Who solves the puzzles, if no people take part? | About 20 open-weight AI models of very different sizes, each alone and with a stronger AI helper that sometimes makes a planted mistake. Not AI models that act as people | |
 | 2 | 26 Oct 2026 | How to reach the models | Free online services first, Ollama on a local computer as backup | 13, 18, 20 |
 | 3 | 26 Oct 2026 | Which hypotheses carry the main test | H1 (amplification), H2 (levelling) and H4 (catching errors). H3 (logical creativity) is exploratory. H5 (transfer) is dropped | 25 |
 | 4 | 26 Oct 2026 | Where the questions come from | Mostly new puzzles made by code from a seed, so no model can have seen them, plus public benchmarks. The author asked for a medium-sized benchmark set instead of a small one | |
