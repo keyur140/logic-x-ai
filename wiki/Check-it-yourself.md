@@ -3,8 +3,9 @@
 *You do not have to trust this study. Here are four ways to check it, from one minute to several weeks.*
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 28, "padding": 8}}}%%
 flowchart LR
-    A["1 minute<br/>in your browser"] --> B["5 minutes<br/>on your computer"] --> C["10 minutes<br/>rerun it in small"] --> D["Weeks<br/>repeat the study"]
+    A["1 minute<br/>browser"] --> B["5 minutes<br/>computer"] --> C["10 minutes<br/>small rerun"] --> D["Weeks<br/>full study"]
     classDef a fill:#257de0,color:#fff,stroke:#257de0
     class A,B,C,D a
 ```

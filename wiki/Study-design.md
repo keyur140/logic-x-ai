@@ -3,6 +3,7 @@
 A computational experiment with no human participants and no personal data.
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 28, "padding": 8, "subGraphTitleMargin": {"top": 4, "bottom": 18}}}}%%
 flowchart TB
     subgraph S["28 solvers, small to large"]
         A["Alone:<br/>logic, benchmarks,<br/>easy maths, hard puzzles"]

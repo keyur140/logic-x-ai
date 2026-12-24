@@ -15,8 +15,8 @@
 
 **A preregistered study with 28 free, open-weight AI models. No people take part. Cost: USD 0.**
 
-**KEYUR SHAILESHKUMAR PATEL**, KP26 Research Lab (independent) · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X)
-1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK; 2) Independent researcher
+**KEYUR SHAILESHKUMAR PATEL**, KP26 Research Lab (independent) · ORCID [0009-0008-5261-043X](https://orcid.org/0009-0008-5261-043X)<br>
+**Affiliations:** 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK; 2) Independent researcher<br>
 *Conducted independently; not an official Brunel University London project.*
 
 ## In plain words
@@ -37,7 +37,7 @@ from the helper? And is that because they notice the mistake?
 
 <p align="center"><a href="https://github.com/keyur140/logic-x-ai/wiki/Live-progress"><img src="https://raw.githubusercontent.com/wiki/keyur140/logic-x-ai/progress.svg" alt="Live count of the saved answers of all 28 models" width="640"></a></p>
 
-| | |
+| When | What |
 |---|---|
 | ✅ 27 Nov 2026 | Plan frozen and registered on OSF, before any real data existed |
 | ✅ 4 Dec 2026 | Version 0.3.0: new licence, same study |
@@ -49,7 +49,8 @@ from the helper? And is that because they notice the mistake?
 ## The study in one picture
 
 ```mermaid
-flowchart LR
+%%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 28, "padding": 8}}}%%
+flowchart TB
     Q["1,994 puzzles<br/>and questions"] --> A["28 AI models<br/>solve puzzles alone"]
     Q --> B["The same models<br/>with an AI helper"]
     H["The helper makes one<br/>planted mistake on half<br/>of the hard puzzles"] --> B

@@ -24,12 +24,12 @@ Both helper AIs are finished:
 **A fix along the way.** The 9-14B models used to run out of memory. The cause: Ollama keeps up to 8 GB of earlier prompts in memory to save time. That is now switched off, and a test gave identical answers with and without it.
 
 ## Where each part runs
-| Part | Models | Where | Limit |
-|---|---|---|---|
-| Helper AIs (assistants) | gpt-oss-120b (Groq), Gemma 4 31B (Google) | Free APIs, one GitHub job each (`assist-…`) | Groq free tier: 100 requests a day per model per account |
-| API solvers | allam-2-7b, gpt-oss-20b, qwen3.8-27b (Groq), Gemma 4 26B (Google) | Free APIs, one GitHub job side by side (`api-solvers`) | Same daily limits. This part sets the pace |
-| 23 local solvers | 22 Ollama models (0.36B to 14.7B) + mistral-nemo-12b | Free GitHub Actions runners (4 CPU cores each), one job per model, **at most 6 at a time**, in rounds | About 7 words a second for a 7B model |
-| Largest local solver | mistral-small-24b | Free Kaggle notebook, 2 × NVIDIA T4 GPU | 30 GPU hours a week |
+| Part | Models | Where, and what limits it |
+|---|---|---|
+| Helper AIs (assistants) | gpt-oss-120b (Groq), Gemma 4 31B (Google) | Free online services, one GitHub job each (`assist-…`). Groq: 100 requests a day per model and account |
+| API solvers | allam-2-7b, gpt-oss-20b, qwen3.8-27b (Groq), Gemma 4 26B (Google) | Free online services, one GitHub job (`api-solvers`). The same daily limits, so this part sets the pace |
+| 23 local solvers | 22 Ollama models (0.36B to 14.7B) + mistral-nemo-12b | Free GitHub Actions runners (4 CPU cores each), one job per model, **at most 6 at a time**, in rounds. About 7 tokens (roughly 5 words) a second for a 7B model |
+| Largest local solver | mistral-small-24b | Free Kaggle notebook, 2 × NVIDIA T4 GPU, 30 GPU hours a week. Finished on 19 Dec |
 
 Both Mistral models use their registered Ollama fallback everywhere. The Mistral API can't be reached from the author's cloud workspace, and this way the two models stay consistent.
 
@@ -40,7 +40,8 @@ Only the two `assist-…` jobs ever call a helper AI, so each helper reply is ma
 ## How the answers come together
 
 ```mermaid
-flowchart LR
+%%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 28, "padding": 8}}}%%
+flowchart TB
     F["Frozen study<br/>questions, prompts, settings"] --> A["Free online services<br/>4 models + 2 helpers"]
     F --> B["Free GitHub machines<br/>23 models"]
     F --> C["Free Kaggle GPU<br/>1 model"]

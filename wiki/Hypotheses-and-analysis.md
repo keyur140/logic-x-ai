@@ -26,7 +26,8 @@ Unit = solver unit (n = 80), cluster = model (28). OLS with cluster-robust (CR1)
 With the pilot variance: H1 has 86% power at 5 pp per SD and 99.7% at 8 pp per SD (one-sided α = .05). Each run also reports its own minimum detectable effect.
 
 ```mermaid
-flowchart LR
+%%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 28, "padding": 8}}}%%
+flowchart TB
     L["Logic score"] -- "H4, path a" --> D["Notices the<br/>planted mistake (d′)"]
     D -- "H4, path b" --> G["AI gain on hard puzzles"]
     L -- "H1" --> G

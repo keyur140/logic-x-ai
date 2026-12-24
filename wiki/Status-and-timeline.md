@@ -1,8 +1,9 @@
 # Status and timeline
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 28, "padding": 8}}}%%
 flowchart LR
-    A["26 Oct 2026<br/>Idea becomes<br/>a design"] --> B["November<br/>Two pilots"] --> C["27 Nov<br/>Plan frozen<br/>and registered"] --> D["15 Dec<br/>Final run<br/>starts"] --> E["Feb 2027<br/>(expected)<br/>Results"]
+    A["26 Oct<br/>2026<br/>Design"] --> B["Nov<br/>Two<br/>pilots"] --> C["27 Nov<br/>Plan<br/>registered"] --> D["15 Dec<br/>Final run<br/>starts"] --> E["Feb 2027<br/>Results<br/>(expected)"]
     classDef done fill:#257de0,color:#fff,stroke:#257de0
     classDef now fill:#6a4ce2,color:#fff,stroke:#6a4ce2
     classDef next fill:transparent,stroke:#6a4ce2,stroke-dasharray:4 3
