@@ -9,7 +9,7 @@
 | 🧊 **Freeze** | |  |
 | 1. The plan was written before the real data | ✅ | [The plan](https://github.com/keyur140/logic-x-ai/blob/main/preregistration/PREREGISTRATION.md), registered 27 Nov 2026. The final run started 15 Dec 2026 |
 | 2. A lock file holds the fingerprints of plan, settings and code, notices added files, and is also recorded outside this repository | ✅ | [The freeze list](https://github.com/keyur140/logic-x-ai/blob/main/freeze/FREEZE.json): 103 files, whole folders. Outside: [OSF](https://osf.io/6h89j/) for the registered version, [Zenodo](https://doi.org/10.5281/zenodo.25074008) for version 0.3.0 |
-| 3. A `status` command says `MATCHES_FREEZE` or lists what changed | ✅ | `python -m logicxai status` ([its code](https://github.com/keyur140/logic-x-ai/blob/v0.3.0/src/logicxai/freeze.py)) |
+| 3. A `status` command says `MATCHES_FREEZE` or lists what changed | ✅ | [Its code](https://github.com/keyur140/logic-x-ai/blob/v0.3.0/src/logicxai/freeze.py) |
 | 4. The real run refuses to start when the freeze is broken | ✅ | [The lock, line 127](https://github.com/keyur140/logic-x-ai/blob/v0.3.0/src/logicxai/runner.py#L127). Tested on every change: [repro-check](https://github.com/keyur140/logic-x-ai/actions/workflows/repro-check.yml) changes one file in a copy and expects `LOCKED` |
 | 5. The plan is registered in public with a date | ✅ | DOI [10.17605/OSF.IO/6H89J](https://doi.org/10.17605/OSF.IO/6H89J) |
 | 🎲 **Seeds** | |  |
