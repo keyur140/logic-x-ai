@@ -1,0 +1,48 @@
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
+# ORCID: https://orcid.org/0009-0008-5261-043X
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs: CC BY 4.0.
+#
+# Keeps the wiki page "Live progress" up to date while the confirmatory run is going: how many answers every
+# model has, never a score (fullrun/progress.py). It is the only wiki page that does not come from the wiki/
+# folder (.github/workflows/wiki-sync.yml leaves it alone). Not needed any more after the final run.
+name: live-progress
+on:
+  workflow_run:
+    workflows: ["fullrun (API models)", "fullrun (local models)"]
+    types: [completed]
+  schedule:
+    - cron: "41 */6 * * *"   # in between, because a round of local models can take most of a day
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: live-progress
+  cancel-in-progress: true
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read     # read the logs of finished jobs
+      contents: write   # push the page to the wiki
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Count the saved answers
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 fullrun/progress.py "$RUNNER_TEMP/Live-progress.md" && cat "$RUNNER_TEMP/Live-progress.md"
+      - name: Publish the page
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git clone -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" /tmp/wiki
+          cd /tmp/wiki
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "$RUNNER_TEMP/Live-progress.md" .
+          git add Live-progress.md
+          git commit -q -m "Live progress"
+          git push -q origin HEAD || { git pull -q --rebase && git push -q origin HEAD; }   # wiki-sync may have been faster
