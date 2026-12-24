@@ -25,7 +25,7 @@
 | 🧮 **Code writes the numbers** | |
 | ✅ 14. Every number in a report comes from code | [The report code](https://github.com/keyur140/logic-x-ai/blob/v0.3.0/src/logicxai/report.py) |
 | ✅ 15. Every number is traced back to a saved result | [The number checker](https://github.com/keyur140/logic-x-ai/blob/main/tools/check_report.py) traces each number in a report. It runs on both example reports on every change, and it will run on the final report |
-| ✅ **Proof first** | |
+| 🧪 **Proof first** | |
 | ✅ 16. A test with a known answer passes before real results count | Gates G1 and G6 ([plan](https://github.com/keyur140/logic-x-ai/blob/main/preregistration/PREREGISTRATION.md), section 5.7), and the [made-up world with an effect](https://github.com/keyur140/logic-x-ai/tree/main/exploratory_synthetic/amplify_world) |
 | ✅ 17. A test without any effect finds nothing | The [made-up world without an effect](https://github.com/keyur140/logic-x-ai/tree/main/exploratory_synthetic/null_world) and the [false-alarm rates](https://github.com/keyur140/logic-x-ai/tree/main/exploratory_synthetic/validation) |
 | ✅ 18. Automatic tests run on every change | [tests](https://github.com/keyur140/logic-x-ai/actions/workflows/tests.yml), 45 of them |

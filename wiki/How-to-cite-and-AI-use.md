@@ -38,7 +38,8 @@ GitHub also offers "Cite this repository" from `CITATION.cff`.
 KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent) · ORCID https://orcid.org/0009-0008-5261-043X
 1) MSc Artificial Intelligence student, Department of Computer Science, Brunel University London, UK
 2) Independent researcher
-Conducted independently; not an official Brunel University London project.
+
+*Conducted independently; not an official Brunel University London project.*
 
 ## Use of AI assistance
 The research idea, research questions and every main design decision are the author's own. The author chose each decision from options with stated trade-offs; all 30 are listed in [`DECISIONS.md`](https://github.com/keyur140/logic-x-ai/blob/main/DECISIONS.md). The code, preregistration draft and documentation were drafted with help from an AI assistant (Claude, by Anthropic), working under the author's direction. The author reviewed and approved all content and takes full responsibility for it. The AI assistant is not an author.
