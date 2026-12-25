@@ -1,6 +1,7 @@
 # Logic x AI study (logicxai) — KP26 Research Lab. Author: KEYUR SHAILESHKUMAR PATEL (ORCID 0009-0008-5261-043X).
 # Conducted independently; not an official Brunel University London project. License: AGPL-3.0-only.
-# Fails if the freeze is broken or the reproducibility metadata (SHA256SUMS.txt, REPRODUCE.md tables) is stale.
+# Fails if the freeze is broken, if the reproducibility metadata (SHA256SUMS.txt, REPRODUCE.md tables) is stale, if
+# the real run would start with a changed study file, or if a number in an example report can't be traced to the code.
 name: repro-check
 on:
   push:
@@ -10,9 +11,12 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install PyYAML==6.0.3
@@ -25,6 +29,23 @@ jobs:
           pip install -r requirements.txt
           PYTHONPATH=src python -m logicxai status | tee status.json
           grep -q '"MATCHES_FREEZE"' status.json
+      - name: The real run refuses to start when one study file was changed
+        run: |
+          cp -r . "$RUNNER_TEMP/changed" && cd "$RUNNER_TEMP/changed"
+          echo "# one more line" >> configs/study.yaml
+          if PYTHONPATH=src python -m logicxai run --profile full > answer.txt 2>&1; then
+            cat answer.txt; echo "::error::the real run started with a changed study file"; exit 1
+          fi
+          cat answer.txt
+          grep -q '^LOCKED' answer.txt
+      - name: Every number in the example reports is traced to the code, and a changed number is noticed
+        run: |
+          python tools/check_report.py exploratory_synthetic/amplify_world exploratory_synthetic/null_world
+          cp -r exploratory_synthetic/amplify_world "$RUNNER_TEMP/forged"
+          sed -i 's/4\.23/4.24/' "$RUNNER_TEMP/forged/reports/report.html"     # the estimate of H1
+          if python tools/check_report.py "$RUNNER_TEMP/forged"; then
+            echo "::error::the changed number was not noticed"; exit 1
+          fi
       - name: Zenodo and citation metadata are valid
         run: |
           python -c "import json; json.load(open('.zenodo.json'))"

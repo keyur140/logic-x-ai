@@ -3,9 +3,11 @@
 # ORCID: https://orcid.org/0009-0008-5261-043X
 # License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs: CC BY 4.0.
 #
-# Keeps the wiki page "Live progress" up to date while the confirmatory run is going: how many answers every
-# model has, never a score (fullrun/progress.py). It is the only wiki page that does not come from the wiki/
-# folder (.github/workflows/wiki-sync.yml leaves it alone). Not needed any more after the final run.
+# Counts the saved answers of every model while the confirmatory run is going, never a score (fullrun/progress.py),
+# and puts three files into the wiki: the page "Live progress" (Live-progress.md), the same counts as data for the
+# live page (progress.json) and the picture on the front page (progress.svg). They are the only wiki files that do
+# not come from the wiki/ folder (.github/workflows/wiki-sync.yml leaves them alone). Not needed any more after the
+# final run.
 name: live-progress
 on:
   workflow_run:
@@ -13,6 +15,9 @@ on:
     types: [completed]
   schedule:
     - cron: "41 */6 * * *"   # in between, because a round of local models can take most of a day
+  push:
+    branches: [main]
+    paths: ["fullrun/progress.py", ".github/workflows/live-progress.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,7 +30,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       actions: read     # read the logs of finished jobs
-      contents: write   # push the page to the wiki
+      contents: write   # push the three files to the wiki
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -33,8 +38,11 @@ jobs:
       - name: Count the saved answers
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 fullrun/progress.py "$RUNNER_TEMP/Live-progress.md" && cat "$RUNNER_TEMP/Live-progress.md"
-      - name: Publish the page
+        run: |
+          mkdir "$RUNNER_TEMP/live"
+          python3 fullrun/progress.py "$RUNNER_TEMP/live/Live-progress.md" "$RUNNER_TEMP/live/progress.json" "$RUNNER_TEMP/live/progress.svg"
+          cat "$RUNNER_TEMP/live/Live-progress.md"
+      - name: Publish the page, the data and the picture
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -42,7 +50,7 @@ jobs:
           cd /tmp/wiki
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp "$RUNNER_TEMP/Live-progress.md" .
-          git add Live-progress.md
+          cp "$RUNNER_TEMP"/live/* .
+          git add Live-progress.md progress.json progress.svg
           git commit -q -m "Live progress"
           git push -q origin HEAD || { git pull -q --rebase && git push -q origin HEAD; }   # wiki-sync may have been faster

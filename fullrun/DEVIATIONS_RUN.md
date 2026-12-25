@@ -20,7 +20,7 @@ copied into `DEVIATIONS.md` at the next re-freeze, and reported in the results p
 - The API models run on their registered free APIs: Groq (gpt-oss-120b, gpt-oss-20b, allam-2-7b, qwen3.8-27b) and
   Google (Gemma 4 31B and 26B). They are called from the author's cloud workspace, and later from a GitHub Actions job
   that holds the same keys as repository secrets. Groq's free tier was cut to 100 requests a day per model per
-  account, so this part takes about 6 weeks. The author chose to stay free (14 Dec 2026).
+  account, so this part takes about 6 weeks. The author chose to stay free (15 Dec 2026).
 - The Ollama models run on free GitHub Actions runners (4 CPU cores, `.github/workflows/fullrun-local.yml`, one job per
   model, at most 6 at a time, about 5.5 hours per turn, the answer cache kept as workflow artifacts; see the 15 Dec
   update below).
@@ -174,3 +174,16 @@ could never be marked as finished. Any other kind of failure still keeps a model
 **Clarification of the registration text.** The preregistration says 150 of the 300 hard-deduction items get a planted
 error. The registered code plants an error in half of each block of 25 items (4 levels x 3 answers = 12 blocks) and rounds
 12.5 down to 12, so 144 items are planted and 156 are clean. This is how the frozen code has always worked; nothing was changed.
+
+### R1 update (24 Dec 2026): why qwen3.8-27b gets fewer answers, and tidier workflows. Still scheduling only
+
+No solver scores had been looked at when this was written.
+
+- **qwen3.8-27b shares one of its two free limits with other studies of the author.** They ask the same model with the
+  same Groq key. So this study gets about 100 of its answers a day instead of 200, and it will probably
+  be the last model to finish, in February 2027. Models, questions and settings stay as registered.
+- **Fixed versions of GitHub's own tools.** The jobs now name the exact commit of every action they use (checkout,
+  setup-python, upload-artifact, download-artifact). They are the same versions that ran before this change. Each job
+  also gets only the permissions that it needs.
+- **The live counts also come as data and as a picture** (`progress.json` for the live web page, `progress.svg` for the
+  front page). They are made by the same script from the same numbers of answers, never from an answer or a score.

@@ -28,9 +28,14 @@ git checkout v0.3.0                 # or the release you want; the registered pa
 sha256sum -c SHA256SUMS.txt         # every tracked file must say OK
 ```
 
-Or download a package zip and check it with `sha256sum`:
-- `logic-x-ai-study-v0.3.0.zip`, once attached to the GitHub release: SHA-256
-  `2725df05bfa5ae338c944c210bbecc94abf40e0de3599ee7b02c18dbb173c6b1`
+Without installing anything: the [live page](https://keyur140.github.io/logic-x-ai/#check) lets your own browser compare
+every frozen file with its fingerprint.
+
+Or take a package zip and check it with `sha256sum`:
+- `logic-x-ai-study-v0.3.0.zip`: SHA-256 `2725df05bfa5ae338c944c210bbecc94abf40e0de3599ee7b02c18dbb173c6b1`. Take it from
+  the [release](https://github.com/keyur140/logic-x-ai/releases/tag/v0.3.0) once it is attached there, or build it
+  yourself after step 2 with `python -m logicxai package --out dist`. (The files inside are always the same. A different
+  zlib version may pack them a little differently, and then the fingerprint of the zip differs too.)
 - the registered `logic-x-ai-study-v0.2.1.zip` (OSF 8YVUZ, `06_package/`): SHA-256
   `564e3709ced781773ddbf61bda889f2213f299f24ee03ad4d562e5e69d627706`
 
@@ -144,6 +149,9 @@ every package version, the Ollama digest of every local model, and the provider'
 `manifest.json` · `config/` (exact `study.yaml` and `prompts.py`) · `items/` · `assistant/` · `raw/trials.jsonl` ·
 `scored/` · `analysis/results.json` and figures · `reports/report.pdf`, `report.html`, `data_card.md` · `logs/` ·
 `SHA256SUMS.txt`.
+
+`python tools/check_report.py runs/<run id>` traces every number in `report.html` and `data_card.md` back to
+`analysis/results.json` or `manifest.json`, and lists any number that it can't trace.
 
 ## 8. If something has changed since the freeze
 

@@ -1,5 +1,7 @@
 # How to run it
 
+*Only want to check the study? [Check it yourself](Check-it-yourself) is shorter.*
+
 The complete, always-current guide (exact model IDs, dataset revisions, seeds and hashes) is [`REPRODUCE.md`](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md).
 
 You need Python 3.12+ (the pinned packages need it) and, for the small local models, [Ollama](https://ollama.com/download). Everything uses free tiers: cost USD 0.

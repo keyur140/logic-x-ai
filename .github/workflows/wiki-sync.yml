@@ -4,8 +4,9 @@
 # License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs: CC BY 4.0.
 #
 # Publishes the wiki/ folder to the GitHub wiki whenever it changes on main (approved by the author
-# on 15 Dec 2026), so the wiki always matches the reviewed, hashed source in the repository. One page is made
-# elsewhere and left alone here: Live-progress.md (.github/workflows/live-progress.yml).
+# on 15 Dec 2026), so the wiki always matches the reviewed, hashed source in the repository. Three files are
+# made elsewhere and left alone here: Live-progress.md, progress.json and progress.svg
+# (.github/workflows/live-progress.yml).
 name: wiki-sync
 on:
   push:
@@ -13,21 +14,26 @@ on:
     paths: ["wiki/**"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: wiki-sync
   cancel-in-progress: false
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # push to the wiki
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Copy wiki/ to the GitHub wiki
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git clone -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" /tmp/wiki
-          rsync -a --delete --exclude .git --exclude Live-progress.md wiki/ /tmp/wiki/
+          rsync -a --delete --exclude .git --exclude Live-progress.md --exclude progress.json --exclude progress.svg wiki/ /tmp/wiki/
           cd /tmp/wiki
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -1,0 +1,36 @@
+# Logic x AI study (logicxai) — KP26 Research Lab. Author: KEYUR SHAILESHKUMAR PATEL (ORCID 0009-0008-5261-043X).
+# Conducted independently; not an official Brunel University London project.
+name: I found a mistake
+description: A wrong answer key, an unclear puzzle, a bug in the code, or a wrong fact on a page.
+title: "[mistake] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The study files are frozen until the final run has ended. A confirmed mistake is logged in public right away and
+        fixed in the next version.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where is it?
+      options:
+        - A puzzle or its answer key
+        - The code
+        - The preregistration or a document
+        - The wiki, the live page or the front page
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong, and what should it be?
+      description: A link, a file name with the line, or the text itself helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: How do you know?
+      description: A source, a calculation, or the steps that show the bug.

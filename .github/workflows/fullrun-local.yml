@@ -33,19 +33,21 @@ on:
         required: false
         default: ""
 permissions:
-  contents: read
-  actions: write   # read artifacts, prune superseded cache copies, queue the next round
+  contents: read   # each job below asks for what it needs
 concurrency:
   group: fullrun-local-${{ inputs.lane || (github.event.schedule == '17 6,18 * * *' && 'big') || 'small' }}   # one round per lane at a time; a newer request waits
   cancel-in-progress: false
 jobs:
   plan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read   # which parts are finished
     outputs:
       shards: ${{ steps.p.outputs.shards }}
       parallel: ${{ steps.p.outputs.parallel }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - id: p
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -71,6 +73,9 @@ jobs:
     if: needs.plan.outputs.shards != '["none"]'
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    permissions:
+      contents: read
+      actions: write   # read artifacts, prune superseded cache copies
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(needs.plan.outputs.parallel) }}
@@ -80,8 +85,8 @@ jobs:
       group: fullrun-${{ matrix.shard }}   # never two turns of one model at once
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt && pip install -q -e .
@@ -101,7 +106,7 @@ jobs:
         if: always() && steps.fill1.outcome != 'skipped' && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
         run: tar -czf .fullrun/cache.tgz -C .fullrun/cache .
       - name: Save the cache (part 1)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && steps.fill1.outcome != 'skipped' && hashFiles('.fullrun/cache.tgz') != ''
         with:
           name: cache-${{ matrix.shard }}
@@ -123,7 +128,7 @@ jobs:
         if: always() && steps.fill2.outcome != 'skipped' && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
         run: tar -czf .fullrun/cache.tgz -C .fullrun/cache .
       - name: Save the cache (part 2)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && steps.fill2.outcome != 'skipped' && hashFiles('.fullrun/cache.tgz') != ''
         with:
           name: cache-${{ matrix.shard }}
@@ -145,7 +150,7 @@ jobs:
         if: always() && steps.fill3.outcome != 'skipped' && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
         run: tar -czf .fullrun/cache.tgz -C .fullrun/cache .
       - name: Save the cache (part 3)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && steps.fill3.outcome != 'skipped' && hashFiles('.fullrun/cache.tgz') != ''
         with:
           name: cache-${{ matrix.shard }}
@@ -167,7 +172,7 @@ jobs:
         if: always() && steps.fill4.outcome != 'skipped' && hashFiles('.fullrun/started') != '' && hashFiles('.fullrun/cache.tgz') == ''
         run: tar -czf .fullrun/cache.tgz -C .fullrun/cache .
       - name: Save the cache (part 4)
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && steps.fill4.outcome != 'skipped' && hashFiles('.fullrun/cache.tgz') != ''
         with:
           name: cache-${{ matrix.shard }}
@@ -182,7 +187,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python fullrun/gh_cache.py prune "cache-${{ matrix.shard }}" --keep 3 || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: runlog-${{ matrix.shard }}-${{ github.run_id }}
@@ -197,12 +202,12 @@ jobs:
       - id: st
         run: echo "status=$(cat .fullrun/status 2>/dev/null || echo error)" >> "$GITHUB_OUTPUT"
       - if: steps.st.outputs.status == 'done'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: done-${{ matrix.shard }}
           path: .fullrun/status
           retention-days: 90
-      - uses: actions/upload-artifact@v4   # read by next-round below
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, read by next-round below
         if: always() && hashFiles('.fullrun/chain') != ''
         with:
           name: turn-${{ matrix.shard }}
@@ -212,8 +217,11 @@ jobs:
     needs: [plan, shard]
     if: ${{ !cancelled() && needs.plan.outputs.shards != '["none"]' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write   # queue the next round
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         continue-on-error: true   # no turn file at all = nobody wants another turn
         with:
           pattern: turn-*
