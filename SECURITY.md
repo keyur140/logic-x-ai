@@ -21,7 +21,8 @@ saves their answers. It handles no personal data.
 - **Keys** are read only from your computer's environment or from `.env`, which git ignores. The logs and saved files hold
   the *name* of the key that was used, never the key itself. The jobs on GitHub use encrypted repository secrets.
 - **Downloads** (the public question sets) are pinned to an exact version. Python packages are pinned in
-  `requirements.txt`, and the actions in `.github/workflows/` are pinned to an exact commit.
+  `requirements.txt`, and `requirements.lock` adds the SHA-256 of each one. The actions in `.github/workflows/` are pinned
+  to an exact commit.
 
 ## Which version gets fixes
 

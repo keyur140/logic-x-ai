@@ -1,0 +1,13 @@
+# Logic x AI study (logicxai) — KP26 Research Lab. Author: KEYUR SHAILESHKUMAR PATEL (ORCID 0009-0008-5261-043X).
+# Conducted independently; not an official Brunel University London project. License: AGPL-3.0-only.
+# These never go into the container: your keys, git's own data and old outputs.
+.env
+.git
+.venv
+.cache
+.pytest_cache
+runs
+dist
+items_preview
+**/__pycache__
+**/*.egg-info

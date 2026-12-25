@@ -19,14 +19,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install PyYAML==6.0.3
+      - name: The locked packages, each checked against its SHA-256
+        run: pip install --require-hashes -r requirements.lock
       - name: Reproducibility metadata up to date
         run: python tools/update_repro.py --check
       - name: Every tracked file matches SHA256SUMS.txt
         run: sha256sum -c --quiet SHA256SUMS.txt
       - name: Study files match the freeze
         run: |
-          pip install -r requirements.txt
           PYTHONPATH=src python -m logicxai status | tee status.json
           grep -q '"MATCHES_FREEZE"' status.json
       - name: The real run refuses to start when one study file was changed
@@ -49,6 +49,6 @@ jobs:
       - name: Zenodo and citation metadata are valid
         run: |
           python -c "import json; json.load(open('.zenodo.json'))"
-          pip install jsonschema==4.25.1
+          pip install --require-hashes -r .github/requirements-checks.lock
           curl -sSfo cff-schema.json https://raw.githubusercontent.com/citation-file-format/citation-file-format/1.2.0/schema.json
           python -c "import json,yaml,jsonschema; d=yaml.safe_load(open('CITATION.cff')); d['date-released']=str(d['date-released']); jsonschema.validate(d, json.load(open('cff-schema.json'))); print('CITATION.cff valid')"

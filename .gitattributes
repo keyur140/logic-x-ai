@@ -3,3 +3,5 @@
 # Git must never change a line ending here (git on Windows can do that). Every file is checked byte for byte
 # against its SHA-256 (SHA256SUMS.txt and freeze/FREEZE.json), and one changed line ending would break the freeze.
 * -text
+# Made by a tool: GitHub folds it in a comparison.
+requirements.lock linguist-generated

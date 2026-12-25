@@ -39,7 +39,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          pip install -q -r requirements.txt
+          pip install -q --require-hashes -r requirements.lock
           PYTHONPATH=src python -m logicxai package --out dist | tee package.txt
           grep -q 'MATCHES_FREEZE' package.txt
           built=$(sha256sum "dist/logic-x-ai-study-$TAG.zip" | cut -d' ' -f1)

@@ -10,6 +10,8 @@
     python tools/update_repro.py           rewrite SHA256SUMS.txt and the generated part of REPRODUCE.md
     python tools/update_repro.py --check   change nothing; exit 1 if either is out of date (used by CI)
 
+Both stop when requirements.lock does not hold a pin of requirements.txt.
+
 The generated part of REPRODUCE.md (between the AUTO markers) lists the version, freeze hashes, seeds, decoding
 settings, every model and every pinned dataset revision, read from freeze/FREEZE.json and configs/study.yaml.
 SHA256SUMS.txt lists the SHA-256 of every file tracked by git, except itself. Lives outside the frozen folders,
@@ -47,6 +49,19 @@ def sums_text() -> str:
     return "".join(f"{sha256(ROOT / f)}  {f}\n" for f in tracked())
 
 
+def pins(name: str) -> list[str]:
+    """The `package==version` entries of a requirements file."""
+    lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
+    return [re.split(r"[ ;\\]", ln)[0] for ln in lines if re.match(r"[A-Za-z0-9]", ln)]
+
+
+def lock_gaps() -> list[str]:
+    def norm(pin: str) -> str:
+        return re.sub(r"[-_.]+", "-", pin).lower()
+    locked = {norm(p) for p in pins("requirements.lock")}
+    return [p for p in pins("requirements.txt") if norm(p) not in locked]
+
+
 def generated() -> str:
     cfg = yaml.safe_load((ROOT / "configs" / "study.yaml").read_text(encoding="utf-8"))
     fz_path = ROOT / "freeze" / "FREEZE.json"
@@ -81,12 +96,16 @@ def generated() -> str:
     for k, v in sorted(cfg.get("benchmark_revisions", {}).items()):
         L.append(f"| {k} | `{v}` |")
     L += ["", "### Python packages (exact pins from `requirements.txt`)", "", "```"]
-    L += [ln for ln in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines() if ln and not ln.startswith("#")]
-    L += ["```", "", END]
+    L += pins("requirements.txt")
+    L += ["```", "", f"`requirements.lock` holds all {len(pins('requirements.lock'))} packages (these and the ones that they need) "
+          "with the SHA-256 of every file.", "", END]
     return "\n".join(L)
 
 
 def main(check: bool) -> int:
+    if gaps := lock_gaps():
+        print("requirements.lock misses " + ", ".join(gaps) + "  (make it again, its first lines say how)")
+        return 1
     stale = []
     rp = ROOT / "REPRODUCE.md"
     text = rp.read_text(encoding="utf-8")

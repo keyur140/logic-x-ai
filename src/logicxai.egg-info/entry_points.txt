@@ -1,2 +1,0 @@
-[console_scripts]
-logicxai = logicxai.__main__:main

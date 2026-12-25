@@ -3,7 +3,8 @@
 # ORCID: https://orcid.org/0009-0008-5261-043X
 # License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs: CC BY 4.0.
 #
-# Runs the offline test suite on every push and pull request (powers the "tests" badge on the front page).
+# Runs the offline test suite on every push and pull request (powers the "tests" badge on the front page). The second
+# job builds the container of the Dockerfile and runs every offline check inside it, without internet.
 name: tests
 
 on:
@@ -26,7 +27,28 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - name: Install dependencies
-        run: pip install -r requirements.txt
+      - name: Install the locked packages, each checked against its SHA-256
+        run: pip install --require-hashes -r requirements.lock
       - name: Run tests
         run: python -m pytest -q
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The pinned Python image exists for Intel and ARM computers
+        run: |
+          image=$(docker buildx imagetools inspect "$(sed -n 's/^FROM //p' Dockerfile)") && echo "$image"
+          grep -q 'linux/amd64' <<< "$image" && grep -q 'linux/arm64' <<< "$image"
+      - name: Build the container
+        run: docker build -t logic-x-ai .
+      - name: Every offline check inside it, without internet
+        run: docker run --rm --network none logic-x-ai
+      - name: The whole study in small, with made-up models; the output stays outside the container
+        run: |
+          mkdir -p runs
+          docker run --rm --network none --user "$(id -u)" -v "$PWD/runs:/app/runs" logic-x-ai \
+            python -m logicxai run --profile mock_quick --run-id small
+          (cd runs/small && sha256sum -c --quiet SHA256SUMS.txt) && ls runs/small runs/small/reports
