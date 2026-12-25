@@ -32,10 +32,11 @@ Without installing anything: the [live page](https://keyur140.github.io/logic-x-
 every frozen file with its fingerprint.
 
 Or take a package zip and check it with `sha256sum`:
-- `logic-x-ai-study-v0.3.0.zip`: SHA-256 `2725df05bfa5ae338c944c210bbecc94abf40e0de3599ee7b02c18dbb173c6b1`. Take it from
-  the [release](https://github.com/keyur140/logic-x-ai/releases/tag/v0.3.0) once it is attached there, or build it
-  yourself after step 2 with `python -m logicxai package --out dist`. (The files inside are always the same. A different
-  zlib version may pack them a little differently, and then the fingerprint of the zip differs too.)
+- `logic-x-ai-study-v0.3.0.zip`: SHA-256 `2725df05bfa5ae338c944c210bbecc94abf40e0de3599ee7b02c18dbb173c6b1`. It is attached
+  to the [release](https://github.com/keyur140/logic-x-ai/releases/tag/v0.3.0) with a signed proof of how it was built:
+  `gh attestation verify logic-x-ai-study-v0.3.0.zip --repo keyur140/logic-x-ai`. Or build it yourself after step 2 with
+  `python -m logicxai package --out dist`. (The files inside are always the same. A different zlib version may pack them
+  a little differently, and then the fingerprint of the zip differs too.)
 - the registered `logic-x-ai-study-v0.2.1.zip` (OSF 8YVUZ, `06_package/`): SHA-256
   `564e3709ced781773ddbf61bda889f2213f299f24ee03ad4d562e5e69d627706`
 
@@ -53,6 +54,22 @@ python -m pytest -q                                     # 45 tests must pass
 
 `MATCHES_FREEZE` means every study file is byte-identical to `freeze/FREEZE.json`. If it says
 `CHANGED_SINCE_FREEZE`, the code refuses to send the registered items to any model.
+
+**The same packages, byte for byte.** The main branch (its study files are the ones of v0.3.0) also has
+[`requirements.lock`](requirements.lock): every package, with the ones it needs, in one exact version and with its
+SHA-256. And one script runs every offline check:
+
+```bash
+pip install --require-hashes -r requirements.lock       # stops when a file has another fingerprint
+bash tools/check_all.sh                                 # files, freeze, example reports and tests, about 3 minutes
+```
+
+**Or with Docker**, where nothing else has to be set up. The [`Dockerfile`](Dockerfile) holds Python 3.12, as in the
+final run, and the locked packages, and it runs the same script. GitHub does this on every change.
+
+```bash
+docker build -t logic-x-ai . && docker run --rm --network none logic-x-ai
+```
 
 ## 3. Check the pipeline without any model or key (about 5 minutes, offline)
 
@@ -247,5 +264,7 @@ datasets==5.1.0
 huggingface_hub==2.3.0
 pytest==9.1.1
 ```
+
+`requirements.lock` holds all 57 packages (these and the ones that they need) with the SHA-256 of every file.
 
 <!-- AUTO:END -->

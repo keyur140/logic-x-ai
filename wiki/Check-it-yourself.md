@@ -23,10 +23,23 @@ You need git and Python 3.12 or newer.
 
 ```bash
 git clone https://github.com/keyur140/logic-x-ai && cd logic-x-ai
-sha256sum -c --quiet SHA256SUMS.txt && echo "every file is unchanged"     # Mac: shasum -a 256 -c SHA256SUMS.txt
-pip install -r requirements.txt && pip install -e .
-python -m logicxai status        # you should see: "status": "MATCHES_FREEZE"
-python -m pytest -q              # you should see: 45 passed
+pip install --require-hashes -r requirements.lock && pip install --no-deps -e .
+bash tools/check_all.sh
+```
+
+The second line installs the exact packages. It stops when one has another fingerprint. The third line checks four things and ends with `ALL CHECKS PASSED`:
+
+| It checks | You should see |
+|---|---|
+| Every file against its fingerprint | `files are unchanged` |
+| The study against the frozen plan | `MATCHES_FREEZE` |
+| Every number in the two example reports | `every number is traced` |
+| The automatic tests | `45 passed` |
+
+**With Docker** you need no Python and no packages. This one line builds the same set-up and runs the same checks, without internet:
+
+```bash
+docker build -t logic-x-ai . && docker run --rm --network none logic-x-ai
 ```
 
 **Try to break it.** Change one letter in `configs/study.yaml` and start the real run with `python -m logicxai run --profile full`. It answers `LOCKED` and asks no model anything.

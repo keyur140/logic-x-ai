@@ -85,11 +85,14 @@ fingerprint. On your computer (Python 3.12 or newer):
 
 ```bash
 git clone https://github.com/keyur140/logic-x-ai && cd logic-x-ai
-sha256sum -c --quiet SHA256SUMS.txt && echo "every file is unchanged"
-pip install -r requirements.txt && pip install -e .
-python -m logicxai status                      # MATCHES_FREEZE: the plan is still the registered one
-python -m pytest -q                            # 45 tests
-python -m logicxai run --profile mock_quick    # the whole study in small, with made-up models
+pip install --require-hashes -r requirements.lock    # exact packages, each checked by its fingerprint
+bash tools/check_all.sh                              # files, freeze, example reports, 45 tests: 3 minutes
+```
+
+Or with Docker, where nothing else has to be set up:
+
+```bash
+docker build -t logic-x-ai . && docker run --rm --network none logic-x-ai
 ```
 
 What each step proves: [Check it yourself](https://github.com/keyur140/logic-x-ai/wiki/Check-it-yourself). To repeat the

@@ -35,10 +35,9 @@ not look at scores before the last answer is in, and this keeps it that way.
 2. Run the checks (Python 3.12 or newer):
 
    ```bash
-   pip install -r requirements.txt && pip install -e .
-   python -m logicxai status          # must say MATCHES_FREEZE
-   python -m pytest -q                # 45 tests must pass
+   pip install --require-hashes -r requirements.lock
    git add -A && python tools/update_repro.py && git add -A    # writes the new SHA-256 list
+   bash tools/check_all.sh            # must end with ALL CHECKS PASSED
    ```
 
 3. Open a pull request and fill in the form. GitHub repeats these checks by itself.
