@@ -68,7 +68,8 @@ bash tools/check_all.sh                                 # files, freeze, example
 final run, and the locked packages, and it runs the same script. GitHub does this on every change.
 
 ```bash
-docker build -t logic-x-ai . && docker run --rm --network none logic-x-ai
+docker build -t logic-x-ai .
+docker run --rm --network none logic-x-ai
 ```
 
 ## 3. Check the pipeline without any model or key (about 5 minutes, offline)

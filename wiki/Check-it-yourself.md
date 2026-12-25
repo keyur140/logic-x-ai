@@ -22,12 +22,16 @@ Open the [live page](https://keyur140.github.io/logic-x-ai/#check) and press **C
 You need git and Python 3.12 or newer.
 
 ```bash
-git clone https://github.com/keyur140/logic-x-ai && cd logic-x-ai
-pip install --require-hashes -r requirements.lock && pip install --no-deps -e .
+git clone https://github.com/keyur140/logic-x-ai
+cd logic-x-ai
+# the exact packages (stops when one has another fingerprint)
+pip install --require-hashes -r requirements.lock
+pip install --no-deps -e .
+# every check in one go
 bash tools/check_all.sh
 ```
 
-The second line installs the exact packages. It stops when one has another fingerprint. The third line checks four things and ends with `ALL CHECKS PASSED`:
+The last line checks four things and ends with `ALL CHECKS PASSED`:
 
 | It checks | You should see |
 |---|---|
@@ -36,10 +40,11 @@ The second line installs the exact packages. It stops when one has another finge
 | Every number in the two example reports | `every number is traced` |
 | The automatic tests | `45 passed` |
 
-**With Docker** you need no Python and no packages. This one line builds the same set-up and runs the same checks, without internet:
+**With Docker** you need no Python and no packages. The first line builds the same set-up. The second line runs the same checks inside it, without internet:
 
 ```bash
-docker build -t logic-x-ai . && docker run --rm --network none logic-x-ai
+docker build -t logic-x-ai .
+docker run --rm --network none logic-x-ai
 ```
 
 **Try to break it.** Change one letter in `configs/study.yaml` and start the real run with `python -m logicxai run --profile full`. It answers `LOCKED` and asks no model anything.

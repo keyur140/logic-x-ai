@@ -38,6 +38,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: The pinned Python image exists for Intel and ARM computers
+        run: |
+          docker buildx imagetools inspect "$(sed -n 's/^FROM //p' Dockerfile)" | tee image.txt
+          grep -q 'linux/amd64' image.txt && grep -q 'linux/arm64' image.txt
       - name: Build the container
         run: docker build -t logic-x-ai .
       - name: Every offline check inside it, without internet

@@ -19,12 +19,12 @@
 #     mkdir -p runs .cache && docker run --rm --env-file .env --add-host host.docker.internal:host-gateway \
 #         -e OLLAMA_BASE_URL=http://host.docker.internal:11434 -v "$PWD/runs:/app/runs" -v "$PWD/.cache:/app/.cache" \
 #         logic-x-ai python -m logicxai check
-FROM python:3.12.16-slim-trixie
+FROM python:3.12.16-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 ENV PYTHONPATH=/app/src PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg
 WORKDIR /app
 COPY requirements.lock .
-RUN pip install --no-cache-dir --require-hashes -r requirements.lock
+RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore --require-hashes -r requirements.lock
 COPY . .
 
 # The study runs as a normal user, who can write new outputs but cannot change a study file.

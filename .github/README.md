@@ -84,15 +84,19 @@ In your browser: the [live page](https://keyur140.github.io/logic-x-ai/#check) c
 fingerprint. On your computer (Python 3.12 or newer):
 
 ```bash
-git clone https://github.com/keyur140/logic-x-ai && cd logic-x-ai
-pip install --require-hashes -r requirements.lock    # exact packages, each checked by its fingerprint
-bash tools/check_all.sh                              # files, freeze, example reports, 45 tests: 3 minutes
+git clone https://github.com/keyur140/logic-x-ai
+cd logic-x-ai
+# the exact packages, each checked by its fingerprint
+pip install --require-hashes -r requirements.lock
+# files, freeze, example reports and 45 tests (3 minutes)
+bash tools/check_all.sh
 ```
 
 Or with Docker, where nothing else has to be set up:
 
 ```bash
-docker build -t logic-x-ai . && docker run --rm --network none logic-x-ai
+docker build -t logic-x-ai .
+docker run --rm --network none logic-x-ai
 ```
 
 What each step proves: [Check it yourself](https://github.com/keyur140/logic-x-ai/wiki/Check-it-yourself). To repeat the
