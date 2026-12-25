@@ -86,9 +86,9 @@ fingerprint. On your computer (Python 3.12 or newer):
 ```bash
 git clone https://github.com/keyur140/logic-x-ai
 cd logic-x-ai
-# the exact packages, each checked by its fingerprint
+# exact packages, checked by fingerprint
 pip install --require-hashes -r requirements.lock
-# files, freeze, example reports and 45 tests (3 minutes)
+# files, freeze, reports, 45 tests (3 min)
 bash tools/check_all.sh
 ```
 

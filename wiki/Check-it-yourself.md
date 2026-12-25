@@ -24,7 +24,7 @@ You need git and Python 3.12 or newer.
 ```bash
 git clone https://github.com/keyur140/logic-x-ai
 cd logic-x-ai
-# the exact packages (stops when one has another fingerprint)
+# exact packages, checked by fingerprint
 pip install --require-hashes -r requirements.lock
 pip install --no-deps -e .
 # every check in one go
