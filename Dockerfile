@@ -13,12 +13,13 @@
 #     docker run --rm --network none logic-x-ai
 #
 # Rerun it in small with made-up models, and keep the output in ./runs:
-#     mkdir -p runs && docker run --rm -v "$PWD/runs:/app/runs" logic-x-ai python -m logicxai run --profile mock_quick
+#     mkdir -p runs && docker run --rm --user "$(id -u)" -v "$PWD/runs:/app/runs" logic-x-ai \
+#         python -m logicxai run --profile mock_quick
 #
 # Ask real models. The keys come from your .env file, the local models from Ollama on your own computer:
-#     mkdir -p runs .cache && docker run --rm --env-file .env --add-host host.docker.internal:host-gateway \
-#         -e OLLAMA_BASE_URL=http://host.docker.internal:11434 -v "$PWD/runs:/app/runs" -v "$PWD/.cache:/app/.cache" \
-#         logic-x-ai python -m logicxai check
+#     mkdir -p runs .cache && docker run --rm --user "$(id -u)" -v "$PWD/runs:/app/runs" -v "$PWD/.cache:/app/.cache" \
+#         --env-file .env -e OLLAMA_BASE_URL=http://host.docker.internal:11434 \
+#         --add-host host.docker.internal:host-gateway logic-x-ai python -m logicxai check
 FROM python:3.12.16-slim-trixie@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76
 
 ENV PYTHONPATH=/app/src PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 MPLBACKEND=Agg
@@ -28,7 +29,8 @@ RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ig
 COPY . .
 
 # The study runs as a normal user, who can write new outputs but cannot change a study file.
-RUN useradd --create-home study && mkdir -p runs .cache && chown study runs .cache
+RUN useradd study && mkdir -p runs .cache && chmod 1777 runs .cache
+ENV HOME=/tmp
 USER study
 
 CMD ["bash", "tools/check_all.sh"]

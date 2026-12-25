@@ -40,9 +40,15 @@ jobs:
           persist-credentials: false
       - name: The pinned Python image exists for Intel and ARM computers
         run: |
-          docker buildx imagetools inspect "$(sed -n 's/^FROM //p' Dockerfile)" | tee image.txt
-          grep -q 'linux/amd64' image.txt && grep -q 'linux/arm64' image.txt
+          image=$(docker buildx imagetools inspect "$(sed -n 's/^FROM //p' Dockerfile)") && echo "$image"
+          grep -q 'linux/amd64' <<< "$image" && grep -q 'linux/arm64' <<< "$image"
       - name: Build the container
         run: docker build -t logic-x-ai .
       - name: Every offline check inside it, without internet
         run: docker run --rm --network none logic-x-ai
+      - name: The whole study in small, with made-up models; the output stays outside the container
+        run: |
+          mkdir -p runs
+          docker run --rm --network none --user "$(id -u)" -v "$PWD/runs:/app/runs" logic-x-ai \
+            python -m logicxai run --profile mock_quick --run-id small
+          (cd runs/small && sha256sum -c --quiet SHA256SUMS.txt) && ls runs/small runs/small/reports
