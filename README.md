@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/keyur140/keyur140/main/assets/kp26-banner.png" alt="KP26 Research Lab — Keyur Patel" width="720"></p>  # Logic × AI: who gains most from AI?
+# Logic × AI: who gains most from AI?
 
 **A KP26 Research Lab project** · Version 0.3.0
 
