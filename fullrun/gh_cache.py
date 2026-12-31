@@ -12,6 +12,9 @@
   python fullrun/gh_cache.py seed DIR [--shard NAME | --all]     unpack fullrun/seed/**/*.tgz into DIR
       (a seed named <shard>__<tag>.tgz goes only to that shard; any other seed goes to every shard)
   python fullrun/gh_cache.py prune NAME --keep K                 delete older copies of NAME, keep newest K
+  python fullrun/gh_cache.py finished                            the names to renew: every finished part, and "api"
+  python fullrun/gh_cache.py check DIR PART                      count PART's answers in DIR; exit 1 if any model lacks some
+  python fullrun/gh_cache.py logs DIR [--first K]                every turn's run log -> DIR, one zip each
 
 Artifacts hold a cache.tgz (the whole cache of one shard). Runs inside Actions with GITHUB_TOKEN
 (actions: read; prune needs actions: write). Unpacking only adds files: an answer already present is
@@ -19,8 +22,11 @@ never replaced. A newer cache artifact always contains the older one (restore, a
 only deletes an older copy that is not larger than the newest one. fetch unpacks the newest copy first and
 then the older kept copies, which can only add answers the newest one lacks. A failed download of the
 newest copy stops with an error, so a job never runs (and saves) a cache it could not restore.
+GitHub deletes an artifact after 90 days. finished, check and logs serve .github/workflows/keep-answers.yml, which
+saves the finished parts and the run logs again every month. "api" is cache-api, the helper replies of 15 Dec 2026.
 """
-import io, json, os, sys, tarfile, time, urllib.error, urllib.request, zipfile
+import collections, io, json, os, sys, tarfile, time, urllib.error, urllib.request, zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "keyur140/logic-x-ai")
@@ -45,6 +51,17 @@ def _get(url, tries=4):
 def _all(name):
     arts = json.loads(_get(f"{API}/actions/artifacts?name={name}&per_page=100"))["artifacts"]
     return sorted((a for a in arts if not a["expired"]), key=lambda a: a["created_at"], reverse=True)
+
+
+def _starting_with(prefix):
+    """Every kept artifact whose name starts with prefix (an artifact can't be looked up by a part of its name)."""
+    found, page = {}, 0
+    while True:
+        page += 1
+        arts = json.loads(_get(f"{API}/actions/artifacts?per_page=100&page={page}"))["artifacts"]
+        found.update((a["id"], a) for a in arts if a["name"].startswith(prefix) and not a["expired"])
+        if len(arts) < 100:
+            return list(found.values())
 
 
 def newest(name):
@@ -88,6 +105,28 @@ def main():
         sys.exit(0 if newest(sys.argv[2]) else 1)
     if cmd == "prune":
         prune(sys.argv[2], int(sys.argv[sys.argv.index("--keep") + 1]))
+        return
+    if cmd == "finished":
+        print(json.dumps(["api"] + sorted({a["name"].removeprefix("done-") for a in _starting_with("done-")})))
+        return
+    if cmd == "check":
+        import yaml
+        have = collections.Counter(json.loads(f.read_bytes()).get("alias") for f in Path(sys.argv[2]).glob("*/*.json"))
+        solvers = yaml.safe_load(open("configs/study.yaml", encoding="utf-8"))["solvers"]
+        models = [s["alias"] for s in solvers if s["alias"] == sys.argv[3]
+                  or (sys.argv[3] == "api-solvers" and s["provider"] in ("groq", "google"))]   # none in a helper's part
+        print(sys.argv[3], "holds", sum(have.values()), "files")
+        if models:   # fullrun/progress.py reads this line
+            print("answers saved so far:", ", ".join(f"{a} {have[a]}" for a in models))
+        # a complete model has 7,546 answers, or a few less when Ollama stopped some (R1 update of 22 Dec 2026)
+        sys.exit(0 if have and all(have[a] >= 7500 for a in models) else "answers are missing, so nothing is saved")
+    if cmd == "logs":
+        into = Path(sys.argv[2]); into.mkdir(parents=True, exist_ok=True)
+        first = int(sys.argv[sys.argv.index("--first") + 1]) if "--first" in sys.argv else None
+        new = [a for a in _starting_with("runlog-") if not (into / (a["name"] + ".zip")).exists()][:first]
+        with ThreadPoolExecutor(4) as ex:
+            list(ex.map(lambda a: (into / (a["name"] + ".zip")).write_bytes(_get(a["archive_download_url"])), new))
+        print("run logs added:", len(new), "| now kept:", len(list(into.glob("*.zip"))))
         return
     if cmd == "seed":
         into = Path(sys.argv[2]); into.mkdir(parents=True, exist_ok=True)

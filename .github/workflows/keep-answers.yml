@@ -1,0 +1,123 @@
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
+# ORCID: https://orcid.org/0009-0008-5261-043X
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md).
+#
+# Keeps the saved answers of the confirmatory run until the final run. GitHub deletes saved files (artifacts) after 90
+# days, and the first models were finished in the middle of December 2026. So once a month this workflow saves every
+# finished part again under its own name, with the same answers, which starts the 90 days anew. It does the same with
+# the run logs, which hold the exact Ollama version and model weights of every turn.
+# It asks no model, changes no answer and looks at no score. On a pull request it only tries this with a few files,
+# under other names. Not needed any more after the final run.
+name: keep-answers
+on:
+  schedule:
+    - cron: "41 4 1 * *"   # the first day of every month
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/keep-answers.yml"]
+  pull_request:
+    paths: [".github/workflows/keep-answers.yml", "fullrun/gh_cache.py"]
+permissions:
+  contents: read
+concurrency:
+  group: keep-answers-${{ github.event_name == 'pull_request' }}
+env:
+  TRY: ${{ github.event_name == 'pull_request' && 'try-' || '' }}   # a pull request saves under other names
+  DAYS: ${{ github.event_name == 'pull_request' && 1 || 90 }}
+  GITHUB_TOKEN: ${{ github.token }}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: p
+        run: |
+          parts=$(python3 fullrun/gh_cache.py finished)
+          echo "finished: $parts"
+          [ -z "$TRY" ] || parts='["api", "qwen2.5-0.5b"]'
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
+  # Named "shard" like the jobs of the study run, because fullrun/progress.py finds a model's count by that name.
+  shard:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: write   # read artifacts, prune superseded copies
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.parts) }}
+    env:
+      PART: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch the saved answers and pack them again
+        run: |
+          set -euo pipefail
+          python3 fullrun/gh_cache.py fetch "cache-$PART" --into .fullrun/cache
+          python3 fullrun/gh_cache.py check .fullrun/cache "$PART"
+          tar -czf .fullrun/cache.tgz -C .fullrun/cache .
+          echo done > .fullrun/status
+      - name: Save them for another 90 days
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ env.TRY }}cache-${{ matrix.shard }}
+          path: .fullrun/cache.tgz
+          retention-days: ${{ env.DAYS }}
+          compression-level: 0
+          if-no-files-found: error
+      - name: Save the "finished" mark too
+        if: matrix.shard != 'api'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ env.TRY }}done-${{ matrix.shard }}
+          path: .fullrun/status
+          retention-days: ${{ env.DAYS }}
+          if-no-files-found: error
+      - name: Prune superseded copies (keep newest 3)
+        if: env.TRY == ''
+        run: |
+          python3 fullrun/gh_cache.py prune "cache-$PART" --keep 3
+          [ "$PART" = api ] || python3 fullrun/gh_cache.py prune "done-$PART" --keep 3
+  logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: write   # read artifacts, prune superseded copies
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Put the run logs of every turn into one file
+        run: |
+          set -euo pipefail
+          mkdir -p runlogs
+          [ -n "$TRY" ] || python3 fullrun/gh_cache.py fetch runlogs --into runlogs
+          python3 fullrun/gh_cache.py logs runlogs ${TRY:+--first 5}
+          tar -czf runlogs.tgz -C runlogs .
+          ls -lh runlogs.tgz
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ env.TRY }}runlogs
+          path: runlogs.tgz
+          retention-days: ${{ env.DAYS }}
+          compression-level: 0
+          if-no-files-found: error
+      - name: Prune superseded copies (keep newest 2)
+        if: env.TRY == ''
+        run: python3 fullrun/gh_cache.py prune runlogs --keep 2

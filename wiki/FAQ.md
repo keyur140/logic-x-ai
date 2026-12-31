@@ -5,7 +5,7 @@
 ## The study
 
 **Are there results yet?**
-No. The [final run](Confirmatory-run) is still collecting answers. All scores are made at once, in one run, after the last answer is in. That is expected in February 2027. [Live progress](Live-progress) shows how many answers are saved, never a score.
+No. The [final run](Confirmatory-run) is still collecting answers. All scores are made at once, in one run, after the last answer is in. That is expected around the end of February 2027. [Live progress](Live-progress) shows how many answers are saved, never a score.
 
 **What is the question?**
 When someone works with an AI helper, does good logical thinking decide who gains the most? And if so, is that because good reasoners catch the AI's mistakes?

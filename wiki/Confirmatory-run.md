@@ -8,7 +8,7 @@ The registered study asks 28 open AI models about 213,000 questions (about 238,0
 ## Progress
 [![Live count of the saved answers of all 28 models](https://raw.githubusercontent.com/wiki/keyur140/logic-x-ai/progress.svg)](Live-progress)
 
-**[Live progress](Live-progress)** shows how many answers every model has saved. That page and the picture above update themselves a few times a day. On 24 December 2026, 87% of all answers were in and 20 of the 28 models were complete.
+**[Live progress](Live-progress)** shows how many answers every model has saved. That page and the picture above update themselves a few times a day. On 31 December 2026, 92% of all answers were in and 24 of the 28 models were complete.
 
 Both helper AIs are finished:
 
@@ -35,7 +35,7 @@ Both Mistral models use their registered Ollama fallback everywhere. The Mistral
 
 Only the two `assist-…` jobs ever call a helper AI, so each helper reply is made exactly once. Every other job reads the helper replies from the saved answers. When a helper AI has all its replies, every unfinished job is started again so it can use them. (This split was made on 15 Dec 2026, after the first round showed that one job for all API work let the Groq daily limit block everything behind it.)
 
-**Why at most 6 local jobs at a time:** GitHub's free machines are meant for building, testing and publishing a repository's software. Heavy nonstop use for anything else can get jobs stopped or Actions restricted on an account, and running a study there is a grey area. So the author chose a modest load (15 Dec 2026). The small models (up to 4 jobs) and the 9-14B models (up to 2 jobs) run in separate lanes, so the slow ones never hold up the rest, and each job saves its answers every 80 minutes, so a lost machine loses little. The local models should finish in early January 2027, well before the API models.
+**Why at most 6 local jobs at a time:** GitHub's free machines are meant for building, testing and publishing a repository's software. Heavy nonstop use for anything else can get jobs stopped or Actions restricted on an account, and running a study there is a grey area. So the author chose a modest load (15 Dec 2026). The small models (up to 4 jobs) and the 9-14B models (up to 2 jobs) run in separate lanes, so the slow ones never hold up the rest, and each job saves its answers every 80 minutes, so a lost machine loses little. On 31 December 2026 only one of the 23 local models, phi4-14b, was still running.
 
 ## How the answers come together
 
@@ -54,7 +54,7 @@ flowchart TB
     class F,S a
     class R,P b
 ```
-1. Each machine runs the registered `full` profile for its own models. Every answer is saved in an **answer cache**: one file per question, named by the SHA-256 of the exact request.
+1. Each machine runs the registered `full` profile for its own models. Every answer is saved in an **answer cache**: one file per question, named by the SHA-256 of the exact request. GitHub deletes saved files after 90 days, so once a month a small job saves every finished part and the run logs again ([`keep-answers.yml`](https://github.com/keyur140/logic-x-ai/blob/main/.github/workflows/keep-answers.yml)). It checks that no answer is missing, and it changes none.
 2. When every part is finished, the confirmatory run is started once more with the **unchanged frozen config**. Every answer then comes from the cache, so the final run is exactly the registered pipeline: quality gates, scoring, analysis and report.
 3. The answer cache, every log line, and the fingerprint (digest) of every local model's weights are deposited with the results.
 
@@ -63,7 +63,7 @@ flowchart TB
 - **How to repeat it yourself:** [`REPRODUCE.md`](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md), step 5.
 
 ## Why it takes so long
-In December 2026, Groq cut its free tier to 100 requests a day per model per account. In November it was about 1,000. Each Groq model needs about 7,600 answers. Groq gives back one request every 14.4 minutes per model and account and saves up to 100, so the API job uses up what has been saved, stops, and starts again 2 to 4 times a day. The author chose to stay free and keep the registered models and providers exactly as they are, rather than pay or swap providers (decision of 15 Dec 2026). The local models should be finished in early January 2027 (at most 6 jobs at a time), so the API part sets the pace. allam-2-7b and gpt-oss-20b should be ready in late January 2027. qwen3.8-27b gets about 100 requests a day instead of 200, because other studies of the author share one of its two free limits. Expected finish of the whole run: **February 2027**.
+In December 2026, Groq cut its free tier to 100 requests a day per model per account. In November it was about 1,000. Each Groq model needs about 7,600 answers. Groq gives back one request every 14.4 minutes per model and account and saves up to 100, so the API job uses up what has been saved, stops, and starts again 2 to 4 times a day. The author chose to stay free and keep the registered models and providers exactly as they are, rather than pay or swap providers (decision of 15 Dec 2026). The local models are almost finished, so the API part sets the pace. allam-2-7b and gpt-oss-20b should be ready in late January 2027. qwen3.8-27b gets about 100 requests a day instead of 200, because other studies of the author share one of its two free limits. Expected finish of the whole run: **around the end of February 2027**.
 
 ## What happens after
 1. Final run over the merged answers: results, figures, and an easy-language report PDF.
