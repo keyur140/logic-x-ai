@@ -113,7 +113,7 @@ jobs:
         id: run
         run: |
           python fullrun/final_run.py run work/answers work/runs "$RUN_ID"
-          find work/answers -name '*.json' -newer work/answers.tgz > work/added.txt
+          find work/answers -path '*/??/*.json' -newer work/answers.tgz > work/added.txt
           tar -czf work/added-answers.tgz -T work/added.txt   # cut-off answers that came through this time
           echo "answers added in this run: $(wc -l < work/added.txt)"
       - name: Check the finished run
@@ -154,7 +154,9 @@ jobs:
         run: '[ "${{ steps.after.outcome }} ${{ steps.extras.outcome }}" = "success success" ]'
   publish:
     needs: run
-    if: ${{ !cancelled() && needs.run.outputs.ran == 'success' }}
+    if: >-   # a pull request from a copy of the repository has no right to push
+      ${{ !cancelled() && needs.run.outputs.ran == 'success'
+      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

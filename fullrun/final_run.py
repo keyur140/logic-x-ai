@@ -245,6 +245,8 @@ def check(cache: Path, out: Path, finished: set[str]) -> None:
     stop += [f"question set {k}: {w['sets'].get(k)} of {n}" for k, n in SETS.items() if w["sets"].get(k) != n]
     if 0 < made_up < sum(facts[a]["saved"] for a in SOLVERS):
         stop.append("made-up and real answers are mixed")
+    if made_up and os.environ.get("MODE") == "FINAL":
+        stop.append("made-up answers can't be used in the final run")
     result, table = {}, ["| Model | Questions | Answers needed | Saved | Missing | First answer | Last answer |",
                          "|---|---|---|---|---|---|---|"]
     for a, x in facts.items():
