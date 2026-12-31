@@ -146,7 +146,7 @@ def by_group(sl: pd.DataFrame, col: str) -> dict:
 
 
 def belief_bias(sl: pd.DataFrame) -> dict:
-    """Accuracy on syllogisms whose truth conflicts with everyday belief, minus accuracy on the others."""
+    """Accuracy on syllogisms that conflict with everyday belief, minus accuracy on those that fit it (without neutral ones)."""
     b = sl["belief_bias_index"]
     others = ["logic_score", *(f"{k}__{h}" for h in HELPERS for k in ("gain_hard_error", "dprime"))]
     return {"mean_index": b.mean(), "sd": b.std(), "units_below_zero": int((b < 0).sum()), "units": int(b.notna().sum()),
@@ -267,7 +267,7 @@ def write(e: dict, out: Path) -> None:
             f"With {MAIN}. The numbers for {SECOND} are in extras.json.", ""]
     rank = bias["spearman"]
     text += ["## Exploratory: belief bias", "",
-             "Accuracy on syllogisms that conflict with everyday belief, minus accuracy on the others: "
+             "Accuracy on syllogisms that conflict with everyday belief, minus accuracy on those that fit it: "
              f"{num(100 * bias['mean_index'], 1)} points on average (SD {num(100 * bias['sd'], 1)}), below zero in "
              f"{bias['units_below_zero']} of {bias['units']} solver units. Rank correlation of this difference with the logic score "
              f"{num(rank['logic_score'])}, with the gain when {MAIN} is wrong {num(rank[f'gain_hard_error__{MAIN}'])}, "

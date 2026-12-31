@@ -9,8 +9,9 @@
 #            is missing or damaged, without making a score. The run itself then uses MADE-UP answers to the same
 #            questions, so every step is tried in full size before the real answers count. Nothing is published.
 # FINAL      Started by hand on main, only after the author's approval, and only once: the same steps on the real
-#            answers. It stops before the run if a single answer is missing. All answers and the whole run are kept as
-#            files of this job; reports, tables and checks also go to the branch results/confirmatory for a review.
+#            answers. It stops before the run if a single answer is missing, apart from the 11 that Ollama cut off (it
+#            asks for these once more). All answers and the whole run are kept as files of this job; reports, tables
+#            and checks also go to the branch results/confirmatory for a review.
 name: final-run
 on:
   workflow_dispatch:
