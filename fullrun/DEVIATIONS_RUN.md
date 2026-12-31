@@ -187,3 +187,18 @@ No solver scores had been looked at when this was written.
   also gets only the permissions that it needs.
 - **The live counts also come as data and as a picture** (`progress.json` for the live web page, `progress.svg` for the
   front page). They are made by the same script from the same numbers of answers, never from an answer or a score.
+
+### R1 update (31 Dec 2026): the saved answers are renewed every month. Storage only
+
+No solver scores had been looked at when this was written.
+
+- **GitHub deletes saved files after 90 days.** The answers of every finished model are kept as such files. The first
+  helper replies would be deleted on 15 March 2027 and the first finished models on 18 March, only about two weeks after
+  the last expected answer. A new job (`.github/workflows/keep-answers.yml`) now saves every finished part again once a
+  month, which starts the 90 days anew. It first checks that no answer is missing. It asks no model, changes no answer
+  and looks at no score.
+- **The run logs are kept in the same way**, all in one file. They show which Ollama version and which exact model
+  weights (SHA-256) answered in every turn.
+- **Where the run stands:** 24 of the 28 models are complete, with 92% of all answers. Of the 23 local models only phi4-14b
+  is still running. allam-2-7b and gpt-oss-20b should be ready in late January 2027, and qwen3.8-27b, the last one, around
+  the end of February 2027.

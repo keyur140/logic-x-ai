@@ -20,7 +20,7 @@
 | **The registered plan** | OSF, DOI [10.17605/OSF.IO/6H89J](https://doi.org/10.17605/OSF.IO/6H89J). Frozen and public since 27 Nov 2026 |
 | **All project files**, unzipped | OSF, DOI [10.17605/OSF.IO/8YVUZ](https://doi.org/10.17605/OSF.IO/8YVUZ) |
 | **Code** | [GitHub](https://github.com/keyur140/logic-x-ai), version 0.3.0. Archived on Zenodo, DOI [10.5281/zenodo.25074008](https://doi.org/10.5281/zenodo.25074008). Package fingerprints: [REPRODUCE.md](https://github.com/keyur140/logic-x-ai/blob/main/REPRODUCE.md) |
-| **Final run** | Going on since 15 Dec 2026. Last answer expected in February 2027 |
+| **Final run** | Going on since 15 Dec 2026. Last answer expected around the end of February 2027 |
 | **Licence** | Code: AGPL-3.0-only or a commercial licence, since version 0.3.0 (4 Dec 2026; same study, new licence, deviation D17). The registered version 0.2.1 stays MIT. Documents, data and reports: CC BY 4.0 |
 
 ## How far is it?

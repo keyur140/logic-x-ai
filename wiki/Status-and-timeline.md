@@ -3,7 +3,7 @@
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 16, "rankSpacing": 28, "padding": 8}}}%%
 flowchart LR
-    A["26 Oct<br/>2026<br/>Design"] --> B["Nov<br/>Two<br/>pilots"] --> C["27 Nov<br/>Plan<br/>registered"] --> D["15 Dec<br/>Final run<br/>starts"] --> E["Feb 2027<br/>Results<br/>(expected)"]
+    A["26 Oct<br/>2026<br/>Design"] --> B["Nov<br/>Two<br/>pilots"] --> C["27 Nov<br/>Plan<br/>registered"] --> D["15 Dec<br/>Final run<br/>starts"] --> E["Mar 2027<br/>Results<br/>(expected)"]
     classDef done fill:#257de0,color:#fff,stroke:#257de0
     classDef now fill:#6a4ce2,color:#fff,stroke:#6a4ce2
     classDef next fill:transparent,stroke:#6a4ce2,stroke-dasharray:4 3
@@ -26,7 +26,8 @@ flowchart LR
 | 21–22 Dec | Runtime fixes only: memory, the check for "finished", and full use of the free daily limits. The questions, models and settings did not change. 17 of the 28 models are complete ([Live progress](Live-progress)) |
 | 24 Dec | 87% of all answers are in, 20 of the 28 models are complete ([Live progress](Live-progress) has the newest count) |
 | 25 Dec | New on GitHub: a [live page](https://keyur140.github.io/logic-x-ai/), the author's [30 decisions](https://github.com/keyur140/logic-x-ai/blob/main/DECISIONS.md), this wiki's [FAQ](FAQ), [Check it yourself](Check-it-yourself) and [KP26 checklist](KP26-checklist). [Release v0.3.0](https://github.com/keyur140/logic-x-ai/releases/tag/v0.3.0) now holds the study zip, its SHA-256 and a signed build proof. One set-up for everyone: a lock file with the SHA-256 of every package, and a Dockerfile |
-| Feb 2027 (expected) | All answers in. Final run over the merged answers, then the results report, the confirmatory data with its own DOI, and the paper |
+| 31 Dec | 92% of all answers are in, 24 of the 28 models are complete. Of the models on GitHub's machines only phi4-14b is still running. A new monthly job saves the finished answers again, because GitHub deletes saved files after 90 days |
+| End of Feb 2027 (expected) | All answers in. Final run over the merged answers, then the results report, the confirmatory data with its own DOI, and the paper |
 
 Any change after the freeze is logged in `DEVIATIONS.md` with its reason.
 

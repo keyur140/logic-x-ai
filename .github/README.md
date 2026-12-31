@@ -42,7 +42,7 @@ from the helper? And is that because they notice the mistake?
 | ✅ 27 Nov 2026 | Plan frozen and registered on OSF, before any real data existed |
 | ✅ 4 Dec 2026 | Version 0.3.0: new licence, same study |
 | ▶️ Since 15 Dec 2026 | Final run. The picture above counts its answers by itself, a few times a day |
-| ⏳ February 2027 (expected) | Last answer. Then all scores are made at once, in one run |
+| ⏳ End of February 2027 (expected) | Last answer. Then all scores are made at once, in one run |
 
 **There are no results yet.** Nobody looks at a score before the last answer is in, the author included.
 
