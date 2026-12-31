@@ -202,3 +202,59 @@ No solver scores had been looked at when this was written.
 - **Where the run stands:** 24 of the 28 models are complete, with 92% of all answers. Of the 23 local models only phi4-14b
   is still running. allam-2-7b and gpt-oss-20b should be ready in late January 2027, and qwen3.8-27b, the last one, around
   the end of February 2027.
+
+## R2 (31 Dec 2026): which helper decides the hypotheses. The frozen code did not do what is registered
+
+No solver scores had been looked at when this was written.
+
+**Registered:** gpt-oss-120b is the primary helper, and its results decide the hypotheses. Gemma 4 31B is the
+replication (preregistration 4.1 and 5.2, deviation D11).
+
+**What the frozen code does:** the analysis takes the first helper in its table as the primary one, and the table lists
+the helpers by name in alphabetical order (`sorted` in `src/logicxai/tables.py`, line 90). In the real study that is
+gemma-4-31b. So the frozen code alone would have decided the hypotheses with the replication helper, of which only 38 of
+300 hard-deduction replies are usable (4 of them with a planted error).
+
+**How it was found:** in the first full-size rehearsal of the final run on 31 Dec 2026, with made-up answers to the
+registered questions. No model was asked and no real answer was scored. The tests and the 12 self-checks could not see it,
+because the simulated helpers of the test profiles are called mock-assistant-a and mock-assistant-b: there the
+alphabetical order is the registered order.
+
+**What we do:** the frozen code stays as it is, with the same SHA-256. The final run is started with
+`python fullrun/final_run.py run`. This is the registered command with one correction from outside: that one `sorted` now
+returns the helpers in the order of `configs/study.yaml`. On the made-up answers every score, every gain and every estimate
+is the same with and without the correction. Only the order of the helpers changes, and so the choice of the primary one.
+(The bootstrap p-values move a little, for example from .096 to .097, because each place in the order has its own random
+seed.)
+
+**A second calculation:** `fullrun/second_look.py` computes the estimates for H1, H2 and H4 once more, from the raw
+answers and without the study's code, and it takes the primary helper from the config. It is part of the checks after
+the final run. On the made-up answers all six estimates (three per helper) agree to the sixth decimal, and it
+rejects a run without the correction.
+
+**Effect:** the final run does what was registered. No question, answer, test or threshold changes. The line in the code
+itself is corrected at the next re-freeze.
+
+### Smaller differences between the registered text and the frozen code
+
+After this finding the analysis code was compared with sections 4 and 5 of the preregistration, point by point. These
+differences don't change how H1 and H4 are tested. The final run keeps what the frozen code does, and its result counts.
+`fullrun/registered_extras.py` computes the rest from the finished run, with the same frozen statistics functions, and
+both versions are reported. If a hypothesis gets another answer in one of the other versions, the report says so right
+next to the result. The script was written and tested on made-up answers before any score was looked at. In every use it
+first has to get the run's own results again, and `second_look.py` checks its new H1, H2 and H4 estimates.
+
+| Registered text | Frozen code | In the results |
+|---|---|---|
+| H2 is adjusted for knowledge and size (5.1) | It also has the `thinking` control, like H1 | Both |
+| The two always-thinking models don't enter the within-model tests S6 and S7 (4.1) | They do, but with only one unit each their deviation is zero: same slope, slightly different standard error | Both |
+| Sensitivity analysis without unreadable answers (5.5) | Missing | Added |
+| Gate G2 for any multiple-choice family, gate G3 for any task family (5.4) | G2 doesn't look at MMLU, G3 doesn't look at the lists of the creative task | Added: how many more solvers this would leave out, and H1, H2 and H4 without them |
+| Specification curve with all modes (5.6) | Leaves out the two always-thinking models, whose mode is called "pooled" | Both |
+| Exploratory results by difficulty level, model family, belief bias, and local or API route (5.6) | Missing, except one correlation with belief bias | Added, labelled exploratory |
+| Fixed words: a non-significant H2 is "inconclusive"; a result "replicates" with the same sign and p < .05; fewer than 20 models are "underpowered" (1.3, 5.2, 5.4) | The report only says "Supported" or "Not supported" | The registered words |
+
+**Same numbers in every repeat.** Python mixes the order of sets anew in every start. This moved the 16th digit of a few
+averages of the creative task from run to run. The final run is therefore started with `PYTHONHASHSEED=0`. Two runs over
+the same made-up answers then gave the same files, byte for byte, except the four that hold times (manifest, log and the
+two reports).

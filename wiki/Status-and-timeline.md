@@ -26,7 +26,7 @@ flowchart LR
 | 21–22 Dec | Runtime fixes only: memory, the check for "finished", and full use of the free daily limits. The questions, models and settings did not change. 17 of the 28 models are complete ([Live progress](Live-progress)) |
 | 24 Dec | 87% of all answers are in, 20 of the 28 models are complete ([Live progress](Live-progress) has the newest count) |
 | 25 Dec | New on GitHub: a [live page](https://keyur140.github.io/logic-x-ai/), the author's [30 decisions](https://github.com/keyur140/logic-x-ai/blob/main/DECISIONS.md), this wiki's [FAQ](FAQ), [Check it yourself](Check-it-yourself) and [KP26 checklist](KP26-checklist). [Release v0.3.0](https://github.com/keyur140/logic-x-ai/releases/tag/v0.3.0) now holds the study zip, its SHA-256 and a signed build proof. One set-up for everyone: a lock file with the SHA-256 of every package, and a Dockerfile |
-| 31 Dec | 92% of all answers are in, 24 of the 28 models are complete. Of the models on GitHub's machines only phi4-14b is still running. A new monthly job saves the finished answers again, because GitHub deletes saved files after 90 days |
+| 31 Dec | 92% of all answers are in, 24 of the 28 models are complete. Of the models on GitHub's machines only phi4-14b is still running. A new monthly job saves the finished answers again, because GitHub deletes saved files after 90 days. The final run was rehearsed with made-up answers, which found and corrected a mistake in the statistics code before any score was looked at (deviation R2) |
 | End of Feb 2027 (expected) | All answers in. Final run over the merged answers, then the results report, the confirmatory data with its own DOI, and the paper |
 
 Any change after the freeze is logged in `DEVIATIONS.md` with its reason.
@@ -36,5 +36,6 @@ These files are frozen, so they can't change without a new freeze:
 - `README.md` and `pyproject.toml` say Python 3.11+, but the pinned packages need **Python 3.12+**. `REPRODUCE.md` and this wiki already say 3.12.
 - `README.md` and `CITATION.cff` get the Zenodo DOI, and `README.md` gets a link to `REPRODUCE.md` and `DECISIONS.md`.
 - `ISSUES.md` (I7) names extra accounts as a way to get more free requests. That sentence will be removed.
-- Deviation R1 moves from `fullrun/DEVIATIONS_RUN.md` into `DEVIATIONS.md`.
+- Deviations R1 and R2 move from `fullrun/DEVIATIONS_RUN.md` into `DEVIATIONS.md`.
+- `src/logicxai/tables.py` lists the two helper AIs in alphabetical order, so the statistics take the wrong one as the main helper. The final run corrects this from outside (deviation R2). The line itself will be corrected.
 - The preregistration says 150 of the 300 hard puzzles get a planted error. The registered code plants 144, because half of each block of 25 puzzles is rounded down to 12. A note goes into `DEVIATIONS.md`.

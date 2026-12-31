@@ -1,0 +1,190 @@
+# Logic x AI study (logicxai) — KP26 Research Lab
+# Author: KEYUR SHAILESHKUMAR PATEL, KP26 Research Lab (independent)
+# ORCID: https://orcid.org/0009-0008-5261-043X
+# License: AGPL-3.0-only, or commercial licence (see COMMERCIAL.md). Docs: CC BY 4.0.
+#
+# The one confirmatory run of the study, and its rehearsal (fullrun/final_run.py explains every step).
+#
+# rehearsal  The default, and what a pull request does. It puts the real saved answers together and checks that none
+#            is missing or damaged, without making a score. The run itself then uses MADE-UP answers to the same
+#            questions, so every step is tried in full size before the real answers count. Nothing is published.
+# FINAL      Started by hand on main, only after the author's approval, and only once: the same steps on the real
+#            answers. It stops before the run if a single answer is missing, apart from the 11 that Ollama cut off (it
+#            asks for these once more). All answers and the whole run are kept as files of this job; reports, tables
+#            and checks also go to the branch results/confirmatory for a review. Only the text of the four public
+#            question sets is left out, because they keep their own licences; the SHA-256 of these files stays.
+name: final-run
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "rehearsal (made-up answers), or FINAL (the one confirmatory run)"
+        required: true
+        default: rehearsal
+  pull_request:
+    paths: [".github/workflows/final-run.yml", "fullrun/final_run.py", "fullrun/registered_extras.py", "fullrun/second_look.py",
+            "fullrun/gh_cache.py", "tools/check_report.py"]
+permissions:
+  contents: read
+concurrency:
+  group: final-run-${{ inputs.mode || github.ref }}
+defaults:
+  run:
+    shell: bash   # stops at the first error, also inside a pipe
+env:
+  MODE: ${{ inputs.mode || 'rehearsal' }}
+  RUN_ID: ${{ inputs.mode == 'FINAL' && 'confirmatory' || 'rehearsal-with-made-up-answers' }}
+  FILES: ${{ inputs.mode == 'FINAL' && 'confirmatory' || 'try-final' }}   # names of the saved files
+  DAYS: ${{ inputs.mode == 'FINAL' && 90 || 1 }}
+  OLLAMA_VERSION: 0.40.25   # as in fullrun/gh_shard.sh
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      actions: read   # read the saved answers and run logs
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      PYTHONPATH: src
+    outputs:
+      ran: ${{ steps.run.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install -q --require-hashes -r requirements.lock
+      - name: The final run is made on main, and only once
+        run: |
+          case "$MODE" in
+            rehearsal) ;;
+            FINAL)
+              [ "$GITHUB_REF" = refs/heads/main ] || { echo "not on main"; exit 1; }
+              if python fullrun/gh_cache.py has confirmatory-run; then echo "the final run exists already"; exit 1; fi
+              echo "FLAG=--final" >> "$GITHUB_ENV" ;;
+            *) echo 'mode is "rehearsal" or "FINAL"'; exit 1 ;;
+          esac
+          mkdir work
+      - name: Put all saved answers together
+        run: python fullrun/final_run.py collect work/answers $FLAG
+      - name: Load the four public question sets
+        run: python fullrun/final_run.py questions
+      - name: Check that no real answer is missing or damaged (no score is made)
+        run: python fullrun/final_run.py check work/answers work/answers.json --finished "$(python fullrun/gh_cache.py finished)" $FLAG
+      - name: Which Ollama version and which exact weights answered
+        run: |
+          mkdir work/runlogs
+          python fullrun/gh_cache.py fetch runlogs --into work/runlogs   # the monthly collection
+          python fullrun/gh_cache.py logs work/runlogs                   # and every newer one
+          python fullrun/final_run.py weights work/runlogs work/weights.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Rehearsal only, change to made-up answers
+        if: env.MODE != 'FINAL'
+        run: |
+          python fullrun/final_run.py pretend work/answers work/made-up
+          rm -r work/answers
+          mv work/made-up work/answers
+          python fullrun/final_run.py check work/answers work/answers.json --final
+      - name: Pack all answers, always in the same way
+        run: |
+          tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="2027-01-01 00:00Z" -cf - -C work answers | gzip -n > work/answers.tgz
+          ls -l work/answers.tgz
+      - name: Final run only, keep them before anything else happens
+        if: env.MODE == 'FINAL'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: confirmatory-answers
+          path: work/answers.tgz
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+      - name: Start Ollama with the two models whose cut-off answers the final run asks for once more
+        run: |
+          curl -fsSL "https://ollama.com/download/ollama-linux-amd64.tar.zst?version=$OLLAMA_VERSION" | zstd -d | tar -x -C "$HOME" \
+            --exclude='lib/ollama/cuda*' --exclude='lib/ollama/rocm*' --exclude='lib/ollama/vulkan*'
+          (LLAMA_ARG_CACHE_RAM=0 OLLAMA_KEEP_ALIVE=24h "$HOME/bin/ollama" serve > work/ollama.log 2>&1 &)
+          curl -fsS --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:11434/api/version
+          for model in smollm2:360m gemma2:2b; do
+            "$HOME/bin/ollama" pull "$model" > work/pull.log 2>&1 || { tail -c 400 work/pull.log; exit 1; }
+            curl -fsS http://127.0.0.1:11434/v1/chat/completions -d "{\"model\": \"$model\", \"max_tokens\": 8, \"messages\": [{\"role\": \"user\", \"content\": \"Reply with the word OK.\"}]}"
+          done
+          python fullrun/final_run.py same-weights work/weights.json
+      - name: The registered run
+        id: run
+        run: |
+          python fullrun/final_run.py run work/answers work/runs "$RUN_ID"
+          find work/answers -path '*/??/*.json' -newer work/answers.tgz > work/added.txt
+          tar -czf work/added-answers.tgz -T work/added.txt   # cut-off answers that came through this time
+          echo "answers added in this run: $(wc -l < work/added.txt)"
+      - name: Check the finished run
+        id: after
+        continue-on-error: true   # the files are saved in any case; the last step then fails the job
+        run: |
+          python fullrun/final_run.py after "work/runs/$RUN_ID" work/answers.json | tee work/checks.txt
+          cd "work/runs/$RUN_ID" && sha256sum --check --quiet SHA256SUMS.txt
+      - name: The registered analyses that the frozen code lacks
+        id: extras
+        continue-on-error: true
+        run: python fullrun/registered_extras.py "work/runs/$RUN_ID" work/extras | tee -a work/checks.txt
+      - name: Pack the whole run, and its light files on their own
+        run: |
+          cd work
+          python ../fullrun/final_run.py strip "runs/$RUN_ID"
+          light="results/$RUN_ID"
+          mkdir -p "$light"
+          cp -r "runs/$RUN_ID" "$light/run"
+          if [ -d extras ]; then cp -r extras "$light/"; fi
+          rm -f "$light"/run/raw/trials.jsonl "$light"/run/scored/trials.csv "$light"/run/logs/llm_calls.jsonl   # too big for git
+          cp answers.json weights.json checks.txt "$light/"
+          tar -czf run.tgz -C runs "$RUN_ID"
+          sha256sum run.tgz answers.tgz added-answers.tgz | tee "$light/archives.sha256"
+          tar -czf light.tgz results
+          ls -l ./*.tgz
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ env.FILES }}-run
+          path: |
+            work/run.tgz
+            work/added-answers.tgz
+            work/light.tgz
+            work/ollama.log
+          retention-days: ${{ env.DAYS }}
+          compression-level: 0
+          if-no-files-found: error
+      - name: The left-out question files can be made again, exactly the same
+        env: {HF_HUB_OFFLINE: 1, HF_DATASETS_OFFLINE: 1}   # they were loaded above
+        run: python fullrun/final_run.py fill "work/results/$RUN_ID/run"
+      - name: Every check of the finished run passed
+        run: '[ "${{ steps.after.outcome }} ${{ steps.extras.outcome }}" = "success success" ]'
+  publish:
+    needs: run
+    if: >-   # a pull request from a copy of the repository has no right to push
+      ${{ !cancelled() && needs.run.outputs.ran == 'success'
+      && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # push the branch with the light files
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ${{ env.FILES }}-run
+          path: ${{ runner.temp }}/run
+      - name: Put the light files on a branch of their own (a rehearsal only tries the push)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "results/$RUN_ID"
+          tar -xzf "$RUNNER_TEMP/run/light.tgz"
+          git add -f "results/$RUN_ID"
+          git commit -q -m "Files of the run '$RUN_ID'" -m "Made from commit $GITHUB_SHA by https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          git show --stat --format="%h %s" | cat
+          [ "$MODE" = FINAL ] || dry=--dry-run
+          git push ${dry:-} "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/results/$RUN_ID"
