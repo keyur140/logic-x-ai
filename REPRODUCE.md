@@ -127,8 +127,16 @@ python fullrun/make_shard_config.py shard_assist.yaml --assistants-only --assist
 # solvers that hold API keys but must never call a helper AI: helper replies are read from the cache only
 python fullrun/make_shard_config.py shard_api.yaml --solvers gpt-oss-20b,gemma-4-26b --assistants-from-cache
 # after every shard is finished: the confirmatory run itself (frozen configs/study.yaml, all answers from the cache)
-python -m logicxai run --profile full --cache .cache/llm
+python fullrun/final_run.py check .cache/llm answers.json --final       # is every needed answer there? Makes no score
+python fullrun/final_run.py run .cache/llm runs confirmatory            # the registered run, with correction R2
+python fullrun/final_run.py after runs/confirmatory answers.json        # every check, and a second calculation
 ```
+
+`final_run.py run` is `python -m logicxai run --profile full` with the frozen code and one correction: gpt-oss-120b is
+the primary helper, as registered (deviation R2 in [`fullrun/DEVIATIONS_RUN.md`](fullrun/DEVIATIONS_RUN.md)). It uses no key and
+asks no model for an answer that is saved.
+[`.github/workflows/final-run.yml`](.github/workflows/final-run.yml) does all of this in one job. Its normal mode is a
+rehearsal: it counts the real answers without scoring them, and makes the run on made-up answers.
 
 Where it runs:
 - Free GitHub Actions runners, using [`fullrun/gh_shard.sh`](fullrun/gh_shard.sh) and

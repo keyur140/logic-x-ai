@@ -30,16 +30,19 @@ FIXED = [r"\b1 SD\b", r"^[\s-]*[12]\)", r"versions up to 0\.2\.1", r"CC BY 4\.0"
 
 
 def values(x, numbers: set, texts: set) -> None:
-    """All numbers and all texts anywhere in a JSON file (a number inside a text counts as text)."""
+    """All numbers and all texts anywhere in a JSON file. A number inside a text counts as text, but a text that is
+    nothing but a number, such as PYTHONHASHSEED "0", counts as a number."""
     if isinstance(x, dict):
         for k, v in x.items():
-            texts.add(str(k))
+            values(str(k), numbers, texts)
             values(v, numbers, texts)
     elif isinstance(x, list):
         for v in x:
             values(v, numbers, texts)
     elif isinstance(x, (int, float)) and not isinstance(x, bool):
         numbers.add(float(x))
+    elif isinstance(x, str) and NUMBER.fullmatch(x):
+        numbers.add(float(x.replace(",", "").replace("−", "-")))
     elif isinstance(x, str):
         texts.add(x)
 
