@@ -11,7 +11,7 @@
   python fullrun/final_run.py questions                    load the four public question sets (up to three tries)
   python fullrun/final_run.py check DIR OUT.json [--final | --finished LIST]
                                                            is every answer there that the study needs? Never a score.
-  python fullrun/final_run.py weights ZIPS OUT.json        which Ollama and which exact weights answered (run logs)
+  python fullrun/final_run.py weights ZIPS OUT.json        which Ollama and which exact weights answered in every turn
   python fullrun/final_run.py same-weights OUT.json        does the Ollama on this machine have those same weights?
   python fullrun/final_run.py run DIR RUNS RUN_ID          the registered run over the answers in DIR
   python fullrun/final_run.py after RUN_DIR OUT.json       after the run: complete, as registered, every number right?
@@ -295,33 +295,41 @@ def pretend(real: Path, new: Path) -> None:
 
 # ------------------------------------------------------------------ weights
 def weights(zips: Path, out: Path) -> None:
-    """Every turn's run log holds the Ollama version (ollama.log) and, when the turn ended by itself, the SHA-256 of the
-    model's weights (manifest.json)."""
+    """What the run log of every turn says: the Ollama version and the SHA-256 of the weights file that was loaded
+    (ollama.log) and, when the turn ended by itself, Ollama's digest of the whole model (manifest.json)."""
     model = {tag: a for a, tag in TAG.items() if tag}
-    seen = {a: dict(weights_sha256=collections.Counter(), ollama=collections.Counter()) for a in model.values()}
+    count = collections.Counter
+    seen = {a: dict(turns=0, weights_file=count(), weights_sha256=count(), ollama=count()) for a in model.values()}
     for z in sorted(zips.glob("runlog-*.zip")):
+        alias = next((a for a in sorted(seen, key=len, reverse=True) if z.name.startswith(f"runlog-{a}-")), None)
         with zipfile.ZipFile(z) as zf:
-            here, versions = set(), set()
+            digests, versions, files, logs = set(), set(), set(), 0
             for n in zf.namelist():
                 if n.endswith("manifest.json"):
                     for tag, digest in (json.loads(zf.read(n)).get("ollama_digests") or {}).items():
                         if tag in model and digest != "not pulled":
-                            here.add((model[tag], digest))
+                            digests.add((model[tag], digest))
                 elif n.endswith("ollama.log"):
-                    versions |= set(re.findall(r"version (\d+\.\d+\.\d+)", zf.read(n).decode("utf-8", "ignore")))
-        alias = next((a for a in sorted(seen, key=len, reverse=True) if z.name.startswith(f"runlog-{a}-")), None)
-        for a, digest in here:
+                    log = zf.read(n).decode("utf-8", "ignore")
+                    logs += 1
+                    versions |= set(re.findall(r"version (\d+\.\d+\.\d+)", log))
+                    files |= set(re.findall(r"--model \S*?sha256-([0-9a-f]{64})", log))
+        for a, digest in digests:
             seen[a]["weights_sha256"][digest] += 1
-        if alias:
+        if alias and logs:
+            seen[alias]["turns"] += 1
             seen[alias]["ollama"].update(versions)
+            seen[alias]["weights_file"].update(files or ["none loaded"])
     for a, digest in KAGGLE_WEIGHTS.items():
         seen[a]["weights_sha256"][digest] += 1
         seen[a]["note"] = f"Ollama on Kaggle: {KAGGLE_OLLAMA}"
     out.write_text(json.dumps(seen, indent=1) + "\n", encoding="utf-8")
-    print("| Model | Weights (SHA-256: turns) | Ollama (version: turns) |\n|---|---|---|")
+    print("| Model | Turns with a log | Weights file loaded (SHA-256: turns) | Ollama's digest (turns) | Ollama (version: turns) |\n"
+          "|---|---|---|---|---|")
     for a, x in seen.items():
         cell = lambda c: ", ".join(f"{k[:12]}: {n}" for k, n in sorted(c.items())) or "none"   # noqa: E731
-        print(f"| {a} | {cell(x['weights_sha256'])} | {KAGGLE_OLLAMA if a in KAGGLE else cell(x['ollama'])} |")
+        print(f"| {a} | {x['turns']} | {cell(x['weights_file'])} | {cell(x['weights_sha256'])} | "
+              f"{KAGGLE_OLLAMA if a in KAGGLE else cell(x['ollama'])} |")
 
 
 def same_weights(known: Path) -> None:
