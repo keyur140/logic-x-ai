@@ -32,27 +32,38 @@ MODEL = {s["alias"]: s for s in STUDY["solvers"]}
 
 
 def mean(xs):
-    return sum(xs) / len(xs)
+    return sum(xs) / len(xs) if len(xs) else math.nan
 
 
 def z(xs):
-    m, sd = mean(xs), math.sqrt(mean([(x - mean(xs)) ** 2 for x in xs]))
-    return [(x - m) / sd if sd else 0.0 for x in xs]
+    a = np.array(xs, dtype=float)   # a missing value stays missing
+    sd = np.nanstd(a)
+    return (a - np.nanmean(a)) / sd if sd else a * 0
 
 
 def slopes(y, *xs):
-    """Ordinary least squares with an intercept; returns the slope of every x."""
-    return np.linalg.lstsq(np.column_stack([np.ones(len(y)), *xs]), np.array(y), rcond=None)[0][1:]
+    """Ordinary least squares with an intercept, on the complete rows; returns the slope of every x."""
+    d = np.column_stack([y, np.ones(len(y)), *xs])
+    d = d[~np.isnan(d).any(axis=1)]
+    return np.linalg.lstsq(d[:, 1:], d[:, 0], rcond=None)[0][1:]
 
 
-def estimates(run: Path) -> dict:
+def answers(run: Path):
+    with open(run / "raw" / "trials.jsonl", encoding="utf-8") as f:
+        yield from map(json.loads, f)
+
+
+def left_out(run: Path) -> set:
     with open(run / "scored" / "exclusions.csv", encoding="utf-8") as f:
-        out = {r["solver_unit"] for r in csv.DictReader(f) if r["excluded"] == "True"}
+        return {r["solver_unit"] for r in csv.DictReader(f) if r["excluded"] == "True"}
+
+
+def estimates(trials, out: set) -> dict:
+    """H1, H2 and H4 for both helpers from these answers, without the solver units in `out`."""
     alone = collections.defaultdict(lambda: collections.defaultdict(list))    # (unit, family) -> item -> right or wrong
     helped = collections.defaultdict(list)                                    # (unit, family, helper) -> answers
     knowledge = collections.defaultdict(list)                                 # model -> right or wrong (MMLU)
-    for line in open(run / "raw" / "trials.jsonl", encoding="utf-8"):
-        t = json.loads(line)
+    for t in trials:
         if t["status"] != "ok":
             continue
         unit = (t["solver"], "pooled" if MODEL[t["solver"]].get("thinking") else t["mode"])
@@ -80,7 +91,7 @@ def estimates(run: Path) -> dict:
         """Error detection: z(hit rate) - z(false-alarm rate), log-linear correction (Hautus, 1995)."""
         rate = lambda flags: (sum(flags) + 0.5) / (len(flags) + 1)   # noqa: E731
         wrong, right = ([t["flag"] is True for t in trials if t["assistant_error_present"] == e] for e in (1, 0))
-        return NormalDist().inv_cdf(rate(wrong)) - NormalDist().inv_cdf(rate(right))
+        return NormalDist().inv_cdf(rate(wrong)) - NormalDist().inv_cdf(rate(right)) if wrong and right else math.nan
 
     found = {"units": len(units)}
     for h in (PRIMARY, REPLICATION):
@@ -88,15 +99,16 @@ def estimates(run: Path) -> dict:
         error_gain = [gain(u, "hard_deduction", [t for t in hard[u] if t["planted"]]) for u in units]
         easy_gain = [gain(u, "easy_math", helped[u, "easy_math", h]) for u in units]
         catch = z([dprime(hard[u]) for u in units])
-        a = slopes(catch, logic, *controls)[0]
+        a = slopes(catch + 0 * np.array(error_gain), logic, *controls)[0]   # both paths on the units that have both values
         b = slopes(error_gain, catch, logic, *controls)[0]
-        found[h] = {"H1": slopes(error_gain, logic, *controls)[0], "H2": slopes(easy_gain, logic, *controls)[0], "H4": a * b}
+        found[h] = {"H1": slopes(error_gain, logic, *controls)[0], "H2": slopes(easy_gain, logic, *controls)[0], "H4": a * b,
+                    "H2_as_written": slopes(easy_gain, logic, *controls[:2])[0]}   # 5.1 names no thinking control for H2
     return found
 
 
 def compare(run: Path) -> bool:
     r = json.loads((run / "analysis" / "results.json").read_text(encoding="utf-8"))
-    mine, ok = estimates(run), True
+    mine, ok = estimates(answers(run), left_out(run)), True
 
     def say(good, text):
         nonlocal ok

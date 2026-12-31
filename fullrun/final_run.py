@@ -62,6 +62,7 @@ KAGGLE = {t.name.split("__")[0] for t in SEEDS}
 CUT_OFF = {"smollm2-360m": 9, "gemma2-2b": 2}
 # From the manifest of its last Kaggle session (19 Dec 2026). The run logs of the other local models are on GitHub.
 KAGGLE_WEIGHTS = {"mistral-small-24b": "8039dd90c1138d772437a0779a33b7349efd5d9cca71edcd26e4dd463f90439d"}
+KAGGLE_OLLAMA = "not logged, the newest one on 15 and 19 Dec 2026"
 MADE_UP = "made-up"
 ANSWER = re.compile(r"(?:\./)?([0-9a-f]{2}/[0-9a-f]{64}\.json)")
 
@@ -183,6 +184,8 @@ def walk(cache: Path, make_up: bool = False) -> dict:
                 ask = now.messages[-1]["content"]   # the made-up models know a benchmark by its style
                 ask += f"\n{mock.lookup(ask, key)[1]}-STYLE".upper()
                 text = mock.respond(f"mock-solver-{SOLVERS.index(now.alias):02d}", [{"content": ask}], key)
+                if request < "08":   # 3 of 100 can't be read, as with real models
+                    text = "I can't decide."
                 digest = sha256_text(text)
                 llm._atomic_write(f, canonical_json({
                     "text": text, "thought_text": None, "raw_sha256": digest, "alias": now.alias, "provider": MADE_UP,
@@ -313,11 +316,12 @@ def weights(zips: Path, out: Path) -> None:
             seen[alias]["ollama"].update(versions)
     for a, digest in KAGGLE_WEIGHTS.items():
         seen[a]["weights_sha256"][digest] += 1
+        seen[a]["note"] = f"Ollama on Kaggle: {KAGGLE_OLLAMA}"
     out.write_text(json.dumps(seen, indent=1) + "\n", encoding="utf-8")
     print("| Model | Weights (SHA-256: turns) | Ollama (version: turns) |\n|---|---|---|")
     for a, x in seen.items():
         cell = lambda c: ", ".join(f"{k[:12]}: {n}" for k, n in sorted(c.items())) or "none"   # noqa: E731
-        print(f"| {a} | {cell(x['weights_sha256'])} | {cell(x['ollama'])} |")
+        print(f"| {a} | {cell(x['weights_sha256'])} | {KAGGLE_OLLAMA if a in KAGGLE else cell(x['ollama'])} |")
 
 
 def same_weights(known: Path) -> None:
@@ -330,13 +334,13 @@ def same_weights(known: Path) -> None:
 
 
 # ------------------------------------------------------------ run and after
+def in_registered_order(names) -> list[str]:
+    there = set(names)
+    return [h for h in HELPERS if h in there]
+
+
 def run_study(cache: Path, runs: Path, run_id: str) -> None:
     from logicxai.__main__ import main
-
-    def in_registered_order(names):
-        there = set(names)
-        return [h for h in HELPERS if h in there]
-
     if os.environ.get("PYTHONHASHSEED") != "0":   # else a few averages differ in their 16th digit from run to run
         os.execve(sys.executable, [sys.executable, *sys.argv], {**os.environ, "PYTHONHASHSEED": "0"})
     saved_answers_only()

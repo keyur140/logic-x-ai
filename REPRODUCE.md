@@ -130,6 +130,7 @@ python fullrun/make_shard_config.py shard_api.yaml --solvers gpt-oss-20b,gemma-4
 python fullrun/final_run.py check .cache/llm answers.json --final       # is every needed answer there? Makes no score
 python fullrun/final_run.py run .cache/llm runs confirmatory            # the registered run, with correction R2
 python fullrun/final_run.py after runs/confirmatory answers.json        # every check, and a second calculation
+python fullrun/registered_extras.py runs/confirmatory runs/extras       # registered analyses the frozen code lacks (R2)
 ```
 
 `final_run.py run` is `python -m logicxai run --profile full` with the frozen code and one correction: gpt-oss-120b is

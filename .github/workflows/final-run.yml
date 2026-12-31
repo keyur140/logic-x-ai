@@ -20,7 +20,8 @@ on:
         required: true
         default: rehearsal
   pull_request:
-    paths: [".github/workflows/final-run.yml", "fullrun/final_run.py", "fullrun/second_look.py", "fullrun/gh_cache.py", "tools/check_report.py"]
+    paths: [".github/workflows/final-run.yml", "fullrun/final_run.py", "fullrun/registered_extras.py", "fullrun/second_look.py",
+            "fullrun/gh_cache.py", "tools/check_report.py"]
 permissions:
   contents: read
 concurrency:
@@ -121,12 +122,17 @@ jobs:
         run: |
           python fullrun/final_run.py after "work/runs/$RUN_ID" work/answers.json | tee work/checks.txt
           cd "work/runs/$RUN_ID" && sha256sum --check --quiet SHA256SUMS.txt
+      - name: The registered analyses that the frozen code lacks
+        id: extras
+        continue-on-error: true
+        run: python fullrun/registered_extras.py "work/runs/$RUN_ID" work/extras | tee -a work/checks.txt
       - name: Pack the whole run, and its light files on their own
         run: |
           cd work
           light="results/$RUN_ID"
           mkdir -p "$light"
           cp -r "runs/$RUN_ID" "$light/run"
+          if [ -d extras ]; then cp -r extras "$light/"; fi
           rm -f "$light"/run/raw/trials.jsonl "$light"/run/scored/trials.csv "$light"/run/logs/llm_calls.jsonl   # too big for git
           cp answers.json weights.json checks.txt "$light/"
           tar -czf run.tgz -C runs "$RUN_ID"
@@ -145,7 +151,7 @@ jobs:
           compression-level: 0
           if-no-files-found: error
       - name: Every check of the finished run passed
-        run: '[ "${{ steps.after.outcome }}" = success ]'
+        run: '[ "${{ steps.after.outcome }} ${{ steps.extras.outcome }}" = "success success" ]'
   publish:
     needs: run
     if: ${{ !cancelled() && needs.run.outputs.ran == 'success' }}

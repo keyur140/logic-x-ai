@@ -34,7 +34,7 @@ Every line should say `OK`. The registration itself (https://osf.io/6h89j/) hold
 | `Dockerfile` | The same set-up on every computer. Runs all offline checks with one command |
 | `DECISIONS.md`, `DEVIATIONS.md`, `ISSUES.md` | The author's 30 decisions, every change to the plan, known issues |
 | `tools/` | `check_all.sh` runs every offline check, `update_repro.py` keeps the fingerprint list up to date, `check_report.py` traces every number of a report, `restore_cache.py` turns archived replies back into an answer store |
-| `fullrun/` | How the confirmatory run is collected on free machines (`.github/workflows/fullrun.yml` for the API models, `.github/workflows/fullrun-local.yml` for the local models, at most 6 at a time), and its deviation note R1 |
+| `fullrun/` | How the confirmatory run is collected on free machines (`.github/workflows/fullrun.yml` for the API models, `.github/workflows/fullrun-local.yml` for the local models, at most 6 at a time), and its deviation notes R1 and R2. `final_run.py` is the one final run (`.github/workflows/final-run.yml`), `second_look.py` calculates its main numbers a second time, and `registered_extras.py` adds the registered analyses that the frozen code lacks |
 | `site/` | The [live page](https://keyur140.github.io/logic-x-ai/) (`.github/workflows/pages.yml` publishes it) |
 | `wiki/` | The source of these wiki pages, published to the GitHub wiki automatically (`.github/workflows/wiki-sync.yml`) |
 | `.github/README.md` | The front page on GitHub. The full `README.md` is frozen together with the study |

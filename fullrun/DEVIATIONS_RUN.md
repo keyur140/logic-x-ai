@@ -238,9 +238,11 @@ itself is corrected at the next re-freeze.
 ### Smaller differences between the registered text and the frozen code
 
 After this finding the analysis code was compared with sections 4 and 5 of the preregistration, point by point. These
-differences don't change how H1 and H4 are tested. The final run keeps what the frozen code does. What is missing is
-computed by a separate script, which is written and tested on made-up answers before the last answer is in, and both
-versions are reported.
+differences don't change how H1 and H4 are tested. The final run keeps what the frozen code does, and its result counts.
+`fullrun/registered_extras.py` computes the rest from the finished run, with the same frozen statistics functions, and
+both versions are reported. If a hypothesis gets another answer in one of the other versions, the report says so right
+next to the result. The script was written and tested on made-up answers before any score was looked at. In every use it
+first has to get the run's own results again, and `second_look.py` checks its new H1, H2 and H4 estimates.
 
 | Registered text | Frozen code | In the results |
 |---|---|---|
