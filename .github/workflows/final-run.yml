@@ -11,7 +11,8 @@
 # FINAL      Started by hand on main, only after the author's approval, and only once: the same steps on the real
 #            answers. It stops before the run if a single answer is missing, apart from the 11 that Ollama cut off (it
 #            asks for these once more). All answers and the whole run are kept as files of this job; reports, tables
-#            and checks also go to the branch results/confirmatory for a review.
+#            and checks also go to the branch results/confirmatory for a review. Only the text of the four public
+#            question sets is left out, because they keep their own licences; the SHA-256 of these files stays.
 name: final-run
 on:
   workflow_dispatch:
@@ -130,6 +131,7 @@ jobs:
       - name: Pack the whole run, and its light files on their own
         run: |
           cd work
+          python ../fullrun/final_run.py strip "runs/$RUN_ID"
           light="results/$RUN_ID"
           mkdir -p "$light"
           cp -r "runs/$RUN_ID" "$light/run"
@@ -151,6 +153,9 @@ jobs:
           retention-days: ${{ env.DAYS }}
           compression-level: 0
           if-no-files-found: error
+      - name: The left-out question files can be made again, exactly the same
+        env: {HF_HUB_OFFLINE: 1, HF_DATASETS_OFFLINE: 1}   # they were loaded above
+        run: python fullrun/final_run.py fill "work/results/$RUN_ID/run"
       - name: Every check of the finished run passed
         run: '[ "${{ steps.after.outcome }} ${{ steps.extras.outcome }}" = "success success" ]'
   publish:

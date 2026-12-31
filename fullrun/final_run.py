@@ -15,6 +15,8 @@
   python fullrun/final_run.py same-weights OUT.json        does the Ollama on this machine have those same weights?
   python fullrun/final_run.py run DIR RUNS RUN_ID          the registered run over the answers in DIR
   python fullrun/final_run.py after RUN_DIR OUT.json       after the run: complete, as registered, every number right?
+  python fullrun/final_run.py strip RUN_DIR                before publishing: take the four public question sets out
+  python fullrun/final_run.py fill RUN_DIR                 load them again and check them against the run's SHA-256
   python fullrun/final_run.py pretend DIR NEW              rehearsal only: NEW = the helper replies of DIR and one
                                                            made-up answer for every question to every model
 
@@ -23,6 +25,8 @@ configs/study.yaml. One thing is put right from outside: the frozen code sorts t
 the first one as the primary helper. Registered is the first one of the config, gpt-oss-120b (fullrun/DEVIATIONS_RUN.md, R2).
 check lets the same frozen code walk through the whole study, so the list of needed answers can't differ from the
 real one. It reads saved answers only, asks no model, and stops before anything is scored.
+strip is there because FOLIO, LogiQA, GSM8K and MMLU keep their own licences (NOTICE.md): their text is not published
+with a run. The SHA-256 of the four files stays in the run's manifest.json, so fill can prove that they are the same.
 """
 from __future__ import annotations
 
@@ -46,7 +50,8 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "tools"), str(ROOT / "fullrun")]
 from logicxai import llm, mock, runner, tables  # noqa: E402
-from logicxai.provenance import canonical_json, sha256_bytes, sha256_text, utc_now, verify_sha256sums  # noqa: E402
+from logicxai.provenance import (canonical_json, sha256_bytes, sha256_file, sha256_text, utc_now,  # noqa: E402
+                                 verify_sha256sums)
 
 CONFIG = ROOT / "configs" / "study.yaml"
 CFG = yaml.safe_load(CONFIG.read_text(encoding="utf-8"))
@@ -135,21 +140,45 @@ def collect(into: Path, final: bool) -> None:
 
 
 # ---------------------------------------------------------------- questions
-def questions() -> None:
+def questions() -> dict[str, list]:
     from logicxai.benchmarks import load_benchmark
     for wait in (0, 150, 300):   # Hugging Face sometimes refuses a shared machine for a while
         time.sleep(wait)
-        bad = 0
+        loaded = {}
         for name, n in FULL["benchmarks"].items():
             try:
-                got = len(load_benchmark(name, n, int(CFG["study"]["seed"]), CFG["benchmark_revisions"][name]))
+                loaded[name] = load_benchmark(name, n, int(CFG["study"]["seed"]), CFG["benchmark_revisions"][name])
+                print("question set", name, len(loaded[name]), flush=True)
             except Exception as e:
-                got = f"not loaded: {type(e).__name__} {str(e)[:160]}"
-            print("question set", name, got, flush=True)
-            bad += got != n
-        if not bad:
-            return
+                print("question set", name, f"not loaded: {type(e).__name__} {str(e)[:160]}", flush=True)
+        if {name: len(rows) for name, rows in loaded.items()} == FULL["benchmarks"]:
+            return loaded
     sys.exit("STOP: a public question set could not be loaded")
+
+
+def strip(run: Path) -> None:
+    for name in FULL["benchmarks"]:
+        (run / "items" / f"{name}.jsonl").unlink(missing_ok=True)
+    (run / "items" / "PUBLIC_QUESTION_SETS.txt").write_text(
+        f"Four files are left out here: {', '.join(f'{name}.jsonl' for name in FULL['benchmarks'])}.\n"
+        "They hold the text of public question sets, which keep their own licences.\n\n"
+        "To make them again, in a copy of https://github.com/keyur140/logic-x-ai:\n"
+        "  python fullrun/final_run.py fill <folder of this run>\n"
+        "This loads the same questions at the same pinned revisions from Hugging Face, and checks the four files\n"
+        "against the SHA-256 in manifest.json.\n", encoding="utf-8")
+
+
+def fill(run: Path) -> None:
+    known = json.loads((run / "manifest.json").read_text(encoding="utf-8"))["stages"]["items"]["sha256"]
+    other = []
+    for name, rows in questions().items():
+        path = run / "items" / f"{name}.jsonl"
+        runner._write_jsonl(path, [q.to_dict() for q in rows])   # as the study writes them
+        if sha256_file(path) != known[name]:
+            other.append(name)
+    if other:
+        sys.exit(f"STOP: not the questions of this run: {', '.join(other)}")
+    print("the four files are back, and their SHA-256 is that of the run")
 
 
 # -------------------------------------------------------------------- check
@@ -403,6 +432,10 @@ if __name__ == "__main__":
         run_study(paths[0], paths[1], args[2])
     elif cmd == "after":
         after(paths[0], paths[1])
+    elif cmd == "strip":
+        strip(paths[0])
+    elif cmd == "fill":
+        fill(paths[0])
     elif cmd == "pretend":
         pretend(paths[0], paths[1])
     else:

@@ -70,5 +70,5 @@ In December 2026, Groq cut its free tier to 100 requests a day per model per acc
    - It was rehearsed in full size on 31 Dec 2026 with made-up answers: 213,388 questions, about 3 minutes.
    - The rehearsal found a mistake in time. The frozen statistics code took the replication helper (Gemma 4 31B) as the main one. The final run uses gpt-oss-120b, as registered. This is [deviation R2](https://github.com/keyur140/logic-x-ai/blob/main/fullrun/DEVIATIONS_RUN.md), written before any score was looked at.
    - A second calculation, without the study's code, checks the main numbers. Another script adds the registered analyses that the frozen code lacks.
-2. Confirmatory data deposited openly with its own DOI, and a new code release archived on Zenodo.
+2. Confirmatory data deposited openly with its own DOI, and a new code release archived on Zenodo. Only the text of the four public question sets stays out, because they keep their own licences. One command loads the same questions again and checks their SHA-256.
 3. Results paper, written up with every deviation listed.

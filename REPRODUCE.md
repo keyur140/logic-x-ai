@@ -180,6 +180,10 @@ every package version, the Ollama digest of every local model, and the provider'
 `python tools/check_report.py runs/<run id>` traces every number in `report.html` and `data_card.md` back to
 `analysis/results.json` or `manifest.json`, and lists any number that it can't trace.
 
+The published confirmatory run leaves out `folio.jsonl`, `logiqa.jsonl`, `gsm8k.jsonl` and `mmlu.jsonl` in `items/`: these
+public question sets keep their own licences ([`NOTICE.md`](NOTICE.md)). `python fullrun/final_run.py fill <run folder>`
+loads the same questions again and checks the four files against the SHA-256 in the run's `manifest.json`.
+
 ## 8. If something has changed since the freeze
 
 Every change after registration is listed in [`DEVIATIONS.md`](DEVIATIONS.md). Changes made while the registered
